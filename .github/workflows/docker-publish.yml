@@ -3,7 +3,8 @@
 # Tags:
 #   release tags (git tag v1.2.3): "1.2.3", "1.2", "1" and "latest"
 #   pushes to main:                "edge" (development builds, e.g. 1.2.4-dev.abc1234)
-#   pushes to revonexa:            "revonexa" (this fork's own version)
+#                                  and "revonexa" (this fork's own version; the
+#                                  tag existing installations pull)
 #   every build:                   "sha-<commit>"
 # So "latest" is always the newest RELEASE; development builds never replace it.
 # Pull requests only build. Every build runs the tests first.
@@ -12,7 +13,7 @@ name: Docker image
 
 on:
   push:
-    branches: [main, revonexa]
+    branches: [main]
     tags: ["v*.*.*"]
   pull_request:
     branches: [main]
@@ -96,7 +97,7 @@ jobs:
           tags: |
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=raw,value=edge,enable={{is_default_branch}}
-            type=raw,value=revonexa,enable=${{ github.ref == 'refs/heads/revonexa' }}
+            type=raw,value=revonexa,enable=${{ github.ref == 'refs/heads/main' }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
