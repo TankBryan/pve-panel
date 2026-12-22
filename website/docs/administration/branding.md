@@ -28,15 +28,21 @@ policy. Make sure you're allowed to use the images you put there.
 **Settings → Appearance** sets the color scheme for **everyone**: the admin interface, the
 customer portal, both sign-in pages and the emails the panel sends.
 
-![The five color schemes, and Orchid in dark mode](/color-schemes.png)
+The panel's design is a calm, document-like "paper" look (after the
+[Basecamp analysis on getdesign.md](https://getdesign.md/basecamp/design-md), see `DESIGN.md`
+in the repository): white sheets on a faintly tinted paper, one ink color for all text, and
+a single action color for buttons, links and the current item. A scheme chooses the paper
+tint and the action color; fonts, shapes and status colors are the same in every scheme.
+
+![The five color schemes in light mode (top) and dark mode (bottom)](/color-schemes.png)
 
 | Scheme | Look |
 |---|---|
-| **Harbor** (default) | signal blue on slate — the original look |
-| **Forest** | calm green on deep pine |
-| **Ember** | warm orange on dark brown |
-| **Orchid** | violet on aubergine |
-| **Graphite** | neutral graphite with teal |
+| **Harbor** (default) | blue on mint paper |
+| **Forest** | green on sky paper |
+| **Ember** | orange on peach paper |
+| **Orchid** | violet on lilac paper |
+| **Graphite** | teal on grey paper |
 
 ![Appearance settings](/appearance-settings.png)
 
@@ -51,4 +57,7 @@ customer portal, both sign-in pages and the emails the panel sends.
 - Charts use two clearly different colors in every scheme (e.g. green and amber in *Forest*).
 - Status colors — green *running*, orange warnings, red for dangerous actions — are the same in
   every scheme, so they always mean the same thing.
+- In dark mode every scheme shares the same deep-ink canvas and keeps its action color.
+- The fonts (Inter and JetBrains Mono, SIL Open Font License) are served by the panel
+  itself: no request goes to Google Fonts or any other third party.
 - Users can't choose their own scheme (yet); the setting applies to everyone.
