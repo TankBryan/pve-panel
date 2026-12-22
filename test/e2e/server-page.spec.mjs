@@ -78,3 +78,48 @@ test('CPU and memory are shown on the server page and refresh by themselves', as
   await page.locator('[data-tab="snapshots"]').click();
   await expect(page.locator('[data-live="cpu"]')).toBeVisible();
 });
+
+test('usage graphs show values on hover, zoom, and keep the zoom when refreshed', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.clock.install();
+  await signIn(page);
+  await page.locator('.unit[data-vmid="102"]').click();
+  await expect(page.locator('.chart canvas')).toHaveCount(3);
+
+  const cpu = page.locator('[data-chart="cpu"] .u-over');
+  await cpu.scrollIntoViewIfNeeded();
+  const box = await cpu.boundingBox();
+  const at = (share) => page.mouse.move(box.x + box.width * share, box.y + box.height / 2);
+  const tip = page.locator('[data-chart="cpu"] .chart-tip');
+  /** The time shown by the tooltip near the left edge, i.e. where the range starts. */
+  const rangeStart = async () => {
+    await at(0.5);
+    await at(0.01);
+    await page.clock.runFor(100);
+    await expect(tip).toContainText('%');
+    return tip.locator('strong').textContent();
+  };
+
+  const full = await rangeStart();
+  await at(0.5);
+  await page.mouse.down();
+  await at(0.75);
+  await page.clock.runFor(100);
+  await page.mouse.up();
+  await page.clock.runFor(100);
+  const narrowed = await rangeStart();
+  expect(narrowed).not.toBe(full);
+
+  const refreshed = page.waitForResponse(/\/api\/vms\/102\/rrd/);
+  await page.clock.fastForward(61_000);
+  await (await refreshed).finished();
+  await page.clock.runFor(100);
+  expect(await rangeStart()).toBe(narrowed);
+
+  await at(0.5);
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  await page.clock.runFor(100);
+  expect(await rangeStart()).not.toBe(narrowed);
+  expect(errors).toEqual([]);
+});

@@ -48,6 +48,7 @@
     "openid-client": "^6.8.8",
     "qrcode": "^1.5.4",
     "undici": "^6.19.0",
+    "uplot": "^1.6.32",
     "ws": "^8.18.0"
   },
   "devDependencies": {
