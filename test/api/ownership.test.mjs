@@ -24,6 +24,7 @@ test("another customer's server answers 404 everywhere, like a server that doesn
   const probes = [
     ['get', '/api/vms/101'],
     ['get', '/api/vms/101/ips'],
+    ['get', '/api/vms/101/status'],
     ['post', '/api/vms/101/power/start'],
     ['get', '/api/vms/101/snapshots'],
     ['post', '/api/vms/101/snapshots', { name: 'x' }],

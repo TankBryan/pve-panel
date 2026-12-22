@@ -4,6 +4,7 @@ import {
 } from '/shared/ui.js';
 import { icon, osIcon, brandMark, applyBrand } from '/shared/icons.js';
 import { netMap } from '/netmap.js';
+import { liveUsage } from '/metrics.js';
 import { signInSecondStep, renderSecurity } from '/shared/twofa.js';
 import { prepareSignIn, resumeSso } from '/shared/signin.js';
 import { renderPasskeys } from '/shared/passkeys.js';
@@ -397,6 +398,7 @@ function renderDetail() {
         </div>
       </header>
       ${expiryBanner(vm)}
+      ${running ? '<div class="live" id="live" aria-label="Current usage"></div>' : ''}
 
       <div class="tabs" role="tablist">
         ${tabs.map(([id, label, ic]) => `
@@ -405,6 +407,7 @@ function renderDetail() {
       <section id="tab-body"></section>
     </div>`;
 
+  if (running) liveUsage($('#live'), vm.vmid, vm, loadDetail);
   renderTab();
 }
 

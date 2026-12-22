@@ -464,6 +464,20 @@ export default async function vmRoutes(app) {
     };
   });
 
+  // Live CPU and memory for the server page, polled every few seconds: one
+  // cheap Proxmox call, unlike the detail view.
+  app.get('/api/vms/:vmid/status', async (req) => {
+    const { path } = await ownedGuest(req);
+    const s = await pve.get(`${path}/status/current`);
+    return {
+      status: s.status,
+      cpu: s.cpu ?? null,          // share of all assigned cores, 0..1
+      cores: s.cpus ?? null,
+      mem: s.mem ?? null,
+      maxmem: s.maxmem ?? null,
+    };
+  });
+
   // IP addresses, apart from the detail view: asking a guest agent that doesn't
   // answer takes Proxmox several seconds, and the page mustn't wait for that.
   app.get('/api/vms/:vmid/ips', async (req) => {
