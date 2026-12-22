@@ -60,8 +60,8 @@ function securityHeaders(app) {
       "default-src 'self'",
       "connect-src 'self'",
       "img-src 'self' data:",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // inline widths on meters
-      'font-src https://fonts.gstatic.com',
+      "style-src 'self' 'unsafe-inline'", // inline widths on meters
+      "font-src 'self'", // Inter and JetBrains Mono are served by the panel itself
       "frame-ancestors 'none'",
     ].join('; '));
     return payload;

@@ -47,5 +47,5 @@ test('emails use the scheme colors', async () => {
   await admin.post('/api/admin/users', { email: 'mia@example.com', invite: true });
   const mail = await waitFor(() => stack.smtp.messages.find((m) => m.to === 'mia@example.com'), { what: 'invitation' });
   assert.match(mail.html, /#7339e0/, 'orchid accent on the button');
-  assert.match(mail.html, /#221836/, 'orchid header');
+  assert.match(mail.html, /background:#fcf7ff/, 'orchid paper tint behind the message');
 });

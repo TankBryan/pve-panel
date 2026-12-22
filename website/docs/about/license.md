@@ -75,8 +75,14 @@ or similar permissive licenses.
 noVNC is served unchanged from its package. MPL-2.0 only requires that changes to
 noVNC's own files be published under MPL-2.0; it doesn't affect the rest of the panel.
 
-The fonts (Instrument Sans, JetBrains Mono) are loaded from Google Fonts and are under
-the SIL Open Font License; they are not part of the repository.
+The fonts **Inter** and **JetBrains Mono** are included in `web/shared/fonts/` and served
+by the panel itself. They are under the SIL Open Font License 1.1; the license texts are
+next to the font files (`LICENSE-Inter.txt`, `LICENSE-JetBrainsMono.txt`).
+
+`DESIGN.md` in the repository root is getdesign.md's analysis of Basecamp's design language,
+which the panel's look follows. It is third-party material under the
+[getdesign.md License](https://getdesign.md/license), not under the panel's MIT license, and
+it isn't used at runtime. The panel is not affiliated with Basecamp.
 
 To list the licenses of all installed packages yourself:
 
