@@ -36,7 +36,7 @@ Customer endpoints (session required):
 
 Admin endpoints (admin port, admin session required): `GET/POST /api/admin/users`,
 `PATCH/DELETE /api/admin/users/:id`, `GET /api/admin/vms`,
-`PUT/DELETE /api/admin/vms/:vmid`, `POST /api/admin/vms/:vmid/power/:action`,
+`PUT/DELETE /api/admin/vms/:vmid`, `PUT /api/admin/vms/:vmid/note` (`{ note }`, up to 5000 characters; empty removes it), `POST /api/admin/vms/:vmid/power/:action`,
 `DELETE /api/admin/vms/:vmid/server`, `GET /api/admin/users/:id/deletion-plan`,
 `GET /api/admin/tasks/:upid`, `GET /api/admin/templates`,
 `PUT/DELETE /api/admin/templates/:vmid`, `GET /api/admin/vpn`,

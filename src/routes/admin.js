@@ -292,7 +292,7 @@ export default async function adminRoutes(app) {
         const o = owners.get(Number(g.vmid));
         return {
           vmid: Number(g.vmid), name: g.name ?? '', node: g.node, type: g.type, status: g.status,
-          userId: o?.user_id ?? null, owner: o?.email ?? null, label: o?.label ?? null,
+          userId: o?.user_id ?? null, owner: o?.email ?? null, label: o?.label ?? null, note: o?.note ?? null,
           state: o?.state ?? null, createdByCustomer: !!o?.created_by_customer,
           expiry: o ? expiryInfo(o, expSettings) : null, expiryManual: !!o?.expiry_manual,
         };
@@ -301,7 +301,7 @@ export default async function adminRoutes(app) {
     for (const [vmid, o] of owners) {
       if (!guests.has(vmid)) {
         list.push({ vmid, name: '', node: null, type: null, status: 'missing',
-          userId: o.user_id, owner: o.email, label: o.label,
+          userId: o.user_id, owner: o.email, label: o.label, note: o.note,
           state: o.state, createdByCustomer: !!o.created_by_customer,
           expiry: expiryInfo(o, expSettings), expiryManual: !!o.expiry_manual });
       }
@@ -337,6 +337,28 @@ export default async function adminRoutes(app) {
     }
     audit(req, vmid, renamedOnly ? 'admin_vm_rename' : 'admin_vm_assign', { email: user.email, label });
     return { vmid, userId: user.id, owner: user.email, label, type: guest.type };
+  });
+
+  // Notes shown to the customer on the server's page. Only this route writes them.
+  app.put('/api/admin/vms/:vmid/note', {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['note'],
+        additionalProperties: false,
+        properties: { note: { type: 'string', maxLength: 5000 } },
+      },
+    },
+  }, async (req, reply) => {
+    const vmid = Number(req.params.vmid);
+    const owner = db.prepare('SELECT u.email FROM vms v JOIN users u ON u.id = v.user_id WHERE v.vmid = ?').get(vmid);
+    if (!owner) return reply.code(404).send({ error: 'Only servers assigned to a customer can have a note' });
+    // Trailing space and blank lines around the text are dropped; indentation stays (nested lists).
+    const note = req.body.note.replace(/^(\s*\n)+/, '').trimEnd() || null;
+    db.prepare('UPDATE vms SET note = ? WHERE vmid = ?').run(note, vmid);
+    // The text itself stays out of the activity log.
+    audit(req, vmid, note ? 'admin_vm_note_saved' : 'admin_vm_note_removed', { email: owner.email });
+    return { vmid, note };
   });
 
   // ---- Expiry ------------------------------------------------------------------

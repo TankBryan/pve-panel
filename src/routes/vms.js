@@ -449,6 +449,7 @@ export default async function vmRoutes(app) {
     return {
       ...summarize(row, { ...guest, ...status, maxcpu: status.cpus ?? guest.maxcpu }),
       label: row.label ?? null,        // own name in the panel, if set
+      note: row.note ?? null,          // the administrator's Markdown, read-only here
       os: cfg.ostype ?? null,          // raw Proxmox ostype, e.g. "win11", "l26"
       osFamily: osOf(row, cfg.ostype),  // 'windows' | 'linux' | null
       // for the reinstall form: current image and disk size

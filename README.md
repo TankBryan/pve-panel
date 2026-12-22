@@ -116,6 +116,7 @@ PVE Panel was built with substantial help from an AI assistant (**Claude by Anth
 - Manage both **QEMU VMs and LXC containers**
 - Live **network map** of the customer's private network, servers and VPN
 - View live status and guest information, with Windows / Linux recognition
+- Read the notes and instructions the administrator wrote for a server (**Notes** tab, read-only)
 - Display CPU, memory, disk and network usage graphs
 - Create, restore and delete snapshots (optionally including RAM)
 - Launch an integrated browser console
@@ -135,6 +136,7 @@ PVE Panel was built with substantial help from an AI assistant (**Claude by Anth
 ### Administrator experience
 
 - Create and manage customer accounts
+- Write per-server notes for customers, with simple Markdown formatting
 - Assign existing Proxmox VMs or containers to users
 - Configure provisioning quotas and limits
 - Publish selected templates

@@ -76,3 +76,29 @@ test('a customer renames their own server in the panel only', async () => {
   assert.equal(reset.json.custom, false);
   assert.notEqual(reset.json.name, 'Web prod');
 });
+
+test('a server note is written by the admin, read by its owner, and removed with the owner', async () => {
+  const admin = await stack.adminSession();
+  const note = '# Access\n\nUse **SSH**, not the console.';
+  const saved = await admin.put('/api/admin/vms/101/note', { note: `\n${note}\n\n` });
+  assert.deepEqual(saved.json, { vmid: 101, note });
+  assert.equal((await lena.get('/api/vms/101')).json.note, note);
+
+  // The customer has no way to write it
+  assert.equal((await lena.put('/api/admin/vms/101/note', { note: 'mine' })).status, 404);
+  await lena.put('/api/vms/101/name', { name: 'Renamed', note: 'mine' });
+  await lena.put('/api/vms/101/name', { name: '' });
+  assert.equal((await lena.get('/api/vms/101')).json.note, note);
+  assert.equal((await tom.get('/api/vms/101')).status, 404);
+
+  assert.equal((await admin.put('/api/admin/vms/101/note', { note: 'x'.repeat(5001) })).status, 400);
+  assert.equal((await admin.put('/api/admin/vms/102/note', { note: 'x' })).status, 404); // not assigned
+
+  // A new name keeps it, a new owner never sees it
+  await admin.put('/api/admin/vms/101', { userId: lena.userId, label: 'Lena web' });
+  assert.equal((await lena.get('/api/vms/101')).json.note, note);
+  await admin.put('/api/admin/vms/101', { userId: tom.userId });
+  assert.equal((await tom.get('/api/vms/101')).json.note, null);
+  await admin.put('/api/admin/vms/101', { userId: lena.userId, label: 'Lena web' });
+  assert.equal((await lena.get('/api/vms/101')).json.note, null);
+});
