@@ -113,6 +113,12 @@ test('only own backups: other customers, older owners and provider backups', asy
   assert.equal((await lena.get(`/api/vms/${vmid}/backups`)).status, 404);
   const t = await info(tom);
   assert.deepEqual(t.backups, [], JSON.stringify(t.backups));
+  // dates have one second resolution: a backup from the very second of the reassignment stays hidden
+  const ownBackup = stack.mock.backups.get(own);
+  const { ctime } = ownBackup;
+  ownBackup.ctime = Date.parse(dbh.prepare('SELECT assigned_at FROM vms WHERE vmid = ?').get(vmid).assigned_at) / 1000;
+  assert.deepEqual((await info(tom)).backups, [], 'same second as the reassignment');
+  ownBackup.ctime = ctime;
   // and back: her own panel backups are hers again, the provider's older ones are not
   await admin.put(`/api/admin/vms/${vmid}`, { userId: lena.userId });
   i = await info();

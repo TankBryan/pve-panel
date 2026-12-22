@@ -122,7 +122,7 @@ export async function visibleBackups(row, guest) {
     if (!present.has(volid)) db.prepare('DELETE FROM backups WHERE volid = ?').run(volid);
   }
   return items
-    .filter((i) => Number(i.vmid) === row.vmid && (own.has(i.volid) || Number(i.ctime) >= since))
+    .filter((i) => Number(i.vmid) === row.vmid && (own.has(i.volid) || Number(i.ctime) > since))
     .map((i) => {
       const mine = own.get(i.volid);
       return {
