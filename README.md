@@ -655,6 +655,8 @@ The panel creates and maintains the necessary customer SDN objects when provisio
 
 PVE Panel supports traditional username/password authentication with secure server-side controls and rate limiting. Password sign-in can be switched off per portal once SSO works.
 
+Customers change their own password under **Account**; this signs out every other session of the account.
+
 ### Two-factor authentication
 
 TOTP-based two-factor authentication is built in.
@@ -1321,6 +1323,7 @@ Only these file names (`logo.*`, `os-windows.*`, `os-linux.*`) are served, with 
 | `POST` | `/api/vpn/devices` | Add VPN device |
 | `DELETE` | `/api/vpn/devices/:id` | Remove VPN device |
 | `GET/POST/DELETE` | `/api/vms/:vmid/tailscale` | Manage Tailscale |
+| `GET/POST` | `/api/account/password` | Change your own password |
 | `GET/POST` | `/api/account/2fa/...` | Manage 2FA |
 | `GET/POST/PATCH/DELETE` | `/api/account/passkeys/...` | Manage passkeys |
 | `POST` | `/api/auth/passkey/options`, `/api/auth/passkey/verify` | Sign in with a passkey |

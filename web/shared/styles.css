@@ -662,6 +662,8 @@ dialog#delete-user { max-width: min(560px, calc(100vw - 32px)); }
 }
 .security-card > div:first-child { flex: 1; min-width: 260px; display: grid; gap: 8px; }
 .security-card p { margin: 0; max-width: 62ch; }
+.password-form { max-width: 360px; margin-top: 6px; }
+.password-form .btn { justify-self: start; }
 .warn-text { color: color-mix(in srgb, var(--warn) 50%, var(--ink)); font-weight: 600; }
 .reset-box { padding: 14px; border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line)); border-radius: var(--r-md); display: grid; gap: 10px; justify-items: start; }
 .reset-box p { margin: 0; }

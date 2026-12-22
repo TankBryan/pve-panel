@@ -7,6 +7,7 @@ import * as totp from './totp.js';
 import * as oidc from './oidc.js';
 import { checkInvitation, acceptInvitation } from './invite.js';
 import * as passkeys from './passkeys.js';
+import { NEW_PASSWORD, passwordState, changePassword } from './password.js';
 
 // Password sign-ins per minute and address. Only the test suite raises it (all
 // browser tests sign in from 127.0.0.1 within a minute).
@@ -340,6 +341,31 @@ async function authPlugin(app, { scope }) {
     // so the TOTP step (and a "2FA required" setting) is satisfied.
     return startSession(req, reply, user, 'passkey');
   });
+
+  // ---- Own account: password (customer portal) --------------------------------
+  if (!adminOnly) {
+    app.get('/api/account/password', { preHandler: app.authenticate }, async (req) => passwordState(req.account));
+
+    app.post('/api/account/password', {
+      preHandler: app.authenticate,
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        body: {
+          type: 'object',
+          required: ['currentPassword', 'newPassword'],
+          properties: { currentPassword: { type: 'string', minLength: 1, maxLength: 200 }, newPassword: NEW_PASSWORD },
+        },
+      },
+    }, async (req, reply) => {
+      const version = await changePassword(req, req.body.currentPassword, req.body.newPassword);
+      // Every session is out of date now; this browser gets a new one.
+      const token = await reply.jwtSign(sessionClaims({ id: req.account.id, session_version: version }));
+      return reply
+        .clearCookie(pendingCookie, { path: '/' })
+        .setCookie(cookieName, token, cookieOpts(SESSION_HOURS * 3600))
+        .send({ ok: true });
+    });
+  }
 
   // ---- Own account: passkeys -----------------------------------------------------------
   // Adding a passkey needs a recent sign-in (or the password), so a stolen session

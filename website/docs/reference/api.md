@@ -26,6 +26,7 @@ Customer endpoints (session required):
 | DELETE | `/api/vpn/devices/:id` | Remove a device |
 | GET/POST/DELETE | `/api/vms/:vmid/tailscale` | Tailscale status / connect (auth key, mode, name) / disconnect |
 | POST | `/api/auth/2fa/verify`, `/api/auth/2fa/setup`, `/api/auth/2fa/activate` | Second sign-in step: code, or forced setup |
+| GET/POST | `/api/account/password` | Whether you have a panel password / change it (`currentPassword`, `newPassword`) |
 | GET/POST | `/api/account/2fa`, `…/setup`, `…/activate`, `…/disable`, `…/recovery-codes` | Manage your own 2FA |
 
 Admin endpoints (admin port, admin session required): `GET/POST /api/admin/users`,

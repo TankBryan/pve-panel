@@ -7,6 +7,7 @@ import { netMap } from '/netmap.js';
 import { signInSecondStep, renderSecurity } from '/shared/twofa.js';
 import { prepareSignIn, resumeSso } from '/shared/signin.js';
 import { renderPasskeys } from '/shared/passkeys.js';
+import { renderPassword } from '/password.js';
 
 const brandReady = applyBrand();
 document.querySelectorAll('[data-brand-mark]').forEach((el) => { el.innerHTML = brandMark(32); });
@@ -1877,7 +1878,8 @@ function openAccount() {
           <p class="lede">Signed in as ${esc(state.me.email)}.</p>
         </div>
       </header>
-      <div id="security"></div>
+      <div id="password"></div>
+      <div id="security" class="account-section"></div>
       <div id="passkeys" class="account-section"></div>
       ${state.account.panelVersion ? `
         <section class="security-card about-panel">
@@ -1887,6 +1889,7 @@ function openAccount() {
           </div>
         </section>` : ''}
     </div>`;
+  renderPassword($('#password'), { email: state.me.email });
   renderSecurity($('#security'), { email: state.me.email });
   renderPasskeys($('#passkeys'));
 }

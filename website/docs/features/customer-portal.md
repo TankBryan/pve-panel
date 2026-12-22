@@ -44,5 +44,6 @@ See [WireGuard VPN](../networking/wireguard-vpn.md).
 
 ## Account
 
-Customers manage their two-factor authentication and see the panel version under
-**Account** (the email at the bottom of the sidebar).
+Customers change their [password](../security/passwords.md), manage their two-factor
+authentication and passkeys, and see the panel version under **Account** (the email
+at the bottom of the sidebar).
