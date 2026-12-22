@@ -20,6 +20,8 @@ const ACTION_LABELS = {
   admin_user_create: 'Added user',
   admin_user_delete: 'Deleted user',
   admin_password_reset: 'Reset password',
+  password_changed: 'Changed own password',
+  password_change_failed: 'Password change failed',
   admin_grant: 'Granted admin rights',
   admin_revoke: 'Removed admin rights',
   admin_vm_assign: 'Assigned server',

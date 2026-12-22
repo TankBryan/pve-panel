@@ -51,7 +51,9 @@ db.exec(`
 // ---- Migrations for existing databases -----------------------------------
 function addColumn(table, column, definition) {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
-  if (!columns.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  if (columns.includes(column)) return false;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  return true;
 }
 
 // Self-service server creation (off unless an admin enables it per customer)
@@ -180,6 +182,20 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS passkeys_user ON passkeys(user_id);
 `);
+
+// Sessions carry this number; raising it signs the account out everywhere.
+db.exec('BEGIN');
+if (addColumn('users', 'session_version', 'INTEGER NOT NULL DEFAULT 0')) {
+  // One time, with the upgrade: accounts created by single sign-on never had a
+  // password of their own (password_set was left at 1 for them until now).
+  db.exec(`
+    UPDATE users SET password_set = 0
+    WHERE EXISTS (SELECT 1 FROM audit_log a WHERE a.action = 'sso_account_created' AND a.user_id = users.id
+                    AND json_extract(a.detail, '$.email') = users.email COLLATE NOCASE)
+      AND NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.action IN ('admin_password_reset', 'invite_accepted')
+                    AND json_extract(a.detail, '$.email') = users.email COLLATE NOCASE)`);
+}
+db.exec('COMMIT');
 
 // Expiry (opt-in per customer): servers are reminded, stopped at expiry, kept for
 // a grace period, then deleted (customer-created servers only).
