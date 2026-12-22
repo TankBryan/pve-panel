@@ -1306,6 +1306,7 @@ Only these file names (`logo.*`, `os-windows.*`, `os-linux.*`) are served, with 
 | `GET` | `/api/vms` | List owned servers |
 | `GET` | `/api/vms/:vmid` | Server details and live status |
 | `POST` | `/api/vms/:vmid/power/:action` | Power operations |
+| `GET` | `/api/vms/:vmid/status` | Live CPU and memory |
 | `GET` | `/api/vms/:vmid/rrd` | Usage metrics |
 | `GET/POST` | `/api/vms/:vmid/snapshots` | List or create snapshots |
 | `POST` | `/api/vms/:vmid/snapshots/:name/rollback` | Roll back snapshot |

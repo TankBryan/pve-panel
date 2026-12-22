@@ -426,7 +426,7 @@ export async function startMockPve({ port = 0 } = {}) {
     }
     if (rest === '/agent/exec-status' && (flaky.get(vmid) ?? 0) > 0) { flaky.set(vmid, flaky.get(vmid) - 1); return send(res, null, 500, `VM ${vmid} qga command 'guest-exec-status' failed - got timeout`); }
     if (rest === '/agent/exec-status') { const e = execs.get(String(u.searchParams.get('pid'))); return send(res, Date.now()-e.at > 500 ? { exited: 1, exitcode: e.code, 'out-data': e.out, 'err-data': e.err } : { exited: 0 }); }
-    if (rest === '/rrddata') return send(res, Array.from({length:5},(_,i)=>({time:i,cpu:0.1*i,mem:1e9,maxmem:4e9,netin:100,netout:50})));
+    if (rest === '/rrddata') return send(res, Array.from({length:60},(_,i)=>({time:Math.floor(Date.now()/1000)-(59-i)*60,cpu:0.2+0.15*Math.sin(i/6),mem:1e9+2e8*Math.sin(i/11),maxmem:4e9,netin:40000+30000*Math.sin(i/4),netout:15000+9000*Math.cos(i/5)})));
     if (rest === '/snapshot' && req.method === 'POST') { const b = await body(req); const v = vms.get(vmid);
       return send(res, task('qmsnapshot', vmid, 800, () => { (v.snaps ??= []).push({ name: b.snapname, description: b.description ?? '', snaptime: Math.floor(Date.now() / 1000), vmstate: b.vmstate ? 1 : 0 }); })); }
     if (rest === '/snapshot') return send(res, [...(vms.get(vmid)?.snaps ?? []), { name: 'current' }]);

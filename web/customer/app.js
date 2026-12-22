@@ -5,6 +5,7 @@ import {
 import { icon, osIcon, brandMark, applyBrand } from '/shared/icons.js';
 import { netMap } from '/netmap.js';
 import { liveUsage } from '/metrics.js';
+import { usageCharts } from '/charts.js';
 import { signInSecondStep, renderSecurity } from '/shared/twofa.js';
 import { prepareSignIn, resumeSso } from '/shared/signin.js';
 import { renderPasskeys } from '/shared/passkeys.js';
@@ -481,23 +482,10 @@ function renderOverview(body) {
   loadCharts();
 }
 
-async function loadCharts() {
+function loadCharts() {
   const vmid = state.selected;
-  try {
-    const points = await api(`/api/vms/${vmid}/rrd?timeframe=${state.timeframe}`);
-    if (vmid !== state.selected || state.tab !== 'overview') return;
-    const el = $('#charts');
-    if (!el) return;
-
-    const last = [...points].reverse().find((p) => p.cpu != null) ?? {};
-    const maxmem = last.maxmem || state.detail.maxmem || 1;
-
-    el.innerHTML = `
-      ${chart('CPU', pct(last.cpu), [points.map((p) => p.cpu)], 1)}
-      ${chart('Memory', `${bytes(last.mem)} of ${bytes(maxmem)}`, [points.map((p) => p.mem)], maxmem)}
-      ${chart('Network', `${bytes(last.netin)}/s in`, [points.map((p) => p.netin), points.map((p) => p.netout)], null,
-        ['Incoming', 'Outgoing'])}`;
-  } catch (err) { fail(err); }
+  const timeframe = state.timeframe;
+  usageCharts($('#charts'), () => api(`/api/vms/${vmid}/rrd?timeframe=${timeframe}`), state.detail.maxmem);
 }
 
 /** OS tile for an image choice: Windows, Linux, or a container. */
@@ -508,39 +496,6 @@ const imageIcon = (t) => {
 
 /** A small tinted icon tile in front of a fact (server page). */
 const specIcon = (name) => `<span class="spec-ico">${icon(name, { size: 18 })}</span>`;
-
-/** Minimal dependency-free SVG area/line chart. */
-function chart(title, current, series, fixedMax, legend) {
-  const W = 300, H = 90;
-  const all = series.flat().filter((v) => v != null);
-  const max = fixedMax ?? Math.max(1, ...all) * 1.1;
-  const colors = ['var(--chart-a)', 'var(--chart-b)'];
-  const gid = `g${Math.random().toString(36).slice(2, 8)}`;
-  const defs = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="var(--chart-a)" stop-opacity="0.24"/><stop offset="1" stop-color="var(--chart-a)" stop-opacity="0.02"/></linearGradient></defs>`;
-
-  const paths = series.map((values, i) => {
-    const n = values.length;
-    if (n < 2) return '';
-    let d = '';
-    values.forEach((v, j) => {
-      if (v == null) return;
-      const x = (j / (n - 1)) * W;
-      const y = H - Math.min(1, v / max) * (H - 4) - 2;
-      d += `${d ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
-    });
-    if (!d) return '';
-    const area = i === 0 ? `<path d="${d}L${W},${H}L0,${H}Z" fill="url(#${gid})"/>` : '';
-    return `${area}<path d="${d}" fill="none" stroke="${colors[i]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-  }).join('');
-
-  return `
-    <figure class="chart" style="margin:0">
-      <h3>${esc(title)} <span>${esc(current)}</span></h3>
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(title)} over time">${defs}${paths}</svg>
-      ${legend ? `<div class="legend">${legend.map((l, i) => `<span><i style="background:${colors[i]}"></i>${esc(l)}</span>`).join('')}</div>` : ''}
-    </figure>`;
-}
 
 async function renderSnapshots(body) {
   body.innerHTML = '<p class="muted">Loading snapshots…</p>';

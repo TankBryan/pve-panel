@@ -71,6 +71,9 @@ function securityHeaders(app) {
 // Browser side of passkeys (@simplewebauthn/browser, plain ES modules)
 const webauthnBrowser = path.join(root, 'node_modules', '@simplewebauthn', 'browser', 'esm');
 
+// Usage graphs on the server page
+const uplot = path.join(root, 'node_modules', 'uplot', 'dist');
+
 // ---- Own icon files (branding folder) ----------------------------------------
 const brandingDir = path.resolve(config.brand.dir || path.join(path.dirname(path.resolve(config.dbPath)), 'branding'));
 const ICON_FILE = /^os-(windows|linux)\.(svg|png|webp)$/;
@@ -139,6 +142,7 @@ const customer = await buildServer('customer', async (app) => {
   await app.register(vpnRoutes);
 
   await app.register(fastifyStatic, { root: web('customer') });
+  await app.register(fastifyStatic, { root: uplot, prefix: '/vendor/uplot/', decorateReply: false });
   await app.register(fastifyStatic, { root: web('shared'), prefix: '/shared/', decorateReply: false });
   await app.register(fastifyStatic, { root: webauthnBrowser, prefix: '/vendor/webauthn/', decorateReply: false });
   if (fs.existsSync(brandingDir)) await brandingFiles(app);

@@ -18,7 +18,9 @@ state, and VPN access. Below it, the server list with live CPU and memory use.
 
 - **Power:** start, shut down, restart, force stop
 - **Overview:** server ID, operating system (Windows / Linux recognised), CPU, memory,
-  disk, IP addresses (with the QEMU guest agent) and usage graphs for an hour up to a month
+  disk, IP addresses (with the QEMU guest agent) and interactive usage graphs for an hour up to
+  a month: hover for values, drag to zoom, double-click to reset
+- **Live usage:** CPU and memory of a running server, refreshed every 3 seconds
 - **Snapshots:** create (optionally including RAM), roll back, delete — up to the
   configured maximum
 - **Console:** a browser console through the panel; sessions are single-use and short-lived
