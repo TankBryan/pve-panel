@@ -163,6 +163,18 @@ addColumn('users', 'invite_token_hash', 'TEXT');
 addColumn('users', 'invite_expires', 'TEXT');
 addColumn('users', 'invited_at', 'TEXT');
 
+// Password reset by email: like invitations, only a SHA-256 hash of the one-time
+// token is stored. One token per account, so a new one replaces the previous one.
+addColumn('users', 'reset_token_hash', 'TEXT');
+addColumn('users', 'reset_expires', 'TEXT');
+// However the password gets changed (reset link, administrator, invitation),
+// an outstanding reset link stops working.
+db.exec(`
+  CREATE TRIGGER IF NOT EXISTS users_password_changed AFTER UPDATE OF password_hash ON users
+  WHEN NEW.password_hash IS NOT OLD.password_hash
+  BEGIN UPDATE users SET reset_token_hash = NULL, reset_expires = NULL WHERE id = NEW.id; END;
+`);
+
 // Passkeys (WebAuthn). The public key is stored, never a secret. The user handle
 // stored in passkeys is a random value per account, not the email address.
 addColumn('users', 'webauthn_user_id', 'TEXT');

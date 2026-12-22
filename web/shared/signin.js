@@ -63,6 +63,7 @@ export async function prepareSignIn(form, { onSignedIn } = {}) {
   if (!options.password) {
     form.querySelectorAll('label, button[type=submit]').forEach((el) => { el.hidden = true; });
   }
+  return options;
 }
 
 let resumed = false;
