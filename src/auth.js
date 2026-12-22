@@ -19,7 +19,8 @@ const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
 
 const findByEmail = db.prepare('SELECT * FROM users WHERE email = ?');
 const findById = db.prepare(`
-  SELECT id, email, is_admin, can_create, max_servers, max_cores, max_memory_mb, max_disk_gb, deleting
+  SELECT id, email, is_admin, can_create, max_servers, max_cores, max_memory_mb, max_disk_gb, deleting,
+         password_set, session_version
   FROM users WHERE id = ?
 `);
 
@@ -52,7 +53,9 @@ async function authPlugin(app, { scope }) {
     if (req.user.scope !== scope) return reply.code(401).send({ error: 'Sign in to continue' });
     // Re-check the database so deleted users and revoked admins lose access immediately.
     const account = findById.get(req.user.sub);
-    if (!account || account.deleting || (adminOnly && !account.is_admin)) {
+    // Tokens issued before the upgrade carry no version: they count as 0.
+    if (!account || account.deleting || (adminOnly && !account.is_admin)
+        || (req.user.sv ?? 0) !== account.session_version) {
       return reply.code(401).send({ error: 'Sign in to continue' });
     }
     req.account = account;
@@ -65,9 +68,13 @@ async function authPlugin(app, { scope }) {
   });
   const pendingCookie = `${cookieName}_2fa`;
   const me = (u) => ({ id: u.id, email: u.email, isAdmin: !!u.is_admin });
+  // `user` is the row whose credentials were checked: if the sessions are
+  // revoked while that check runs, the token is already out of date.
+  const sessionClaims = (user) => ({ sub: user.id, scope, sv: user.session_version });
+  const pendingClaims = (user, stage) => ({ sub: user.id, scope: `${scope}:2fa`, stage, sv: user.session_version });
 
   async function startSession(req, reply, user, how) {
-    const token = await reply.jwtSign({ sub: user.id, scope });
+    const token = await reply.jwtSign(sessionClaims(user));
     req.account = user;
     audit(req, null, adminOnly ? 'admin_login' : 'login', how === 'passkey' ? { passkey: true } : how ? { twoFactor: how } : null);
     return reply
@@ -78,7 +85,7 @@ async function authPlugin(app, { scope }) {
 
   /** Password was right; the second step is pending for 5 minutes. */
   function pending(reply, user, stage) {
-    const token = app.jwt.sign({ sub: user.id, scope: `${scope}:2fa`, stage }, { expiresIn: '5m' });
+    const token = app.jwt.sign(pendingClaims(user, stage), { expiresIn: '5m' });
     return reply.setCookie(pendingCookie, token, cookieOpts(300)).send({ twoFactor: stage });
   }
 
@@ -88,6 +95,7 @@ async function authPlugin(app, { scope }) {
       if (claim.scope !== `${scope}:2fa` || claim.stage !== stage) return null;
       const user = findByEmail.get(db.prepare('SELECT email FROM users WHERE id = ?').get(claim.sub)?.email ?? '');
       if (!user || user.deleting || (adminOnly && !user.is_admin)) return null;
+      if ((claim.sv ?? 0) !== user.session_version) return null;
       return user;
     } catch {
       return null;
@@ -156,7 +164,7 @@ async function authPlugin(app, { scope }) {
     const codes = totp.activate(user.id, String(req.body.code).replace(/\s/g, ''));
     if (!codes) return reply.code(400).send({ error: 'That code is not correct. Enter the 6-digit code your app shows now.' });
     audit({ account: user, ip: req.ip }, null, 'twofa_enabled');
-    const token = await reply.jwtSign({ sub: user.id, scope });
+    const token = await reply.jwtSign(sessionClaims(user));
     req.account = user;
     audit(req, null, adminOnly ? 'admin_login' : 'login', { twoFactor: 'setup' });
     return reply
@@ -293,12 +301,12 @@ async function authPlugin(app, { scope }) {
       const idpMfa = config.oidc.trustIdpMfa && oidc.idpUsedMfa(claims);
       if (!idpMfa && (user.totp_enabled || user.totp_required)) {
         const stage = user.totp_enabled ? 'verify' : 'setup';
-        const token = app.jwt.sign({ sub: user.id, scope: `${scope}:2fa`, stage }, { expiresIn: '5m' });
+        const token = app.jwt.sign(pendingClaims(user, stage), { expiresIn: '5m' });
         reply.setCookie(pendingCookie, token, cookieOpts(300));
         return continueTo(reply, '/?sso=2fa');
       }
 
-      const session = await reply.jwtSign({ sub: user.id, scope });
+      const session = await reply.jwtSign(sessionClaims(user));
       req.account = user;
       audit(req, null, adminOnly ? 'admin_login' : 'login', { sso: true, idpMfa: oidc.idpUsedMfa(claims) });
       reply.clearCookie(pendingCookie, { path: '/' }).setCookie(cookieName, session, cookieOpts(SESSION_HOURS * 3600));

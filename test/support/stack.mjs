@@ -41,10 +41,10 @@ export async function waitFor(fn, { timeout = 30_000, interval = 300, what = 'co
 // ---- HTTP session with a cookie jar ---------------------------------------------
 
 export class Session {
-  constructor(base) { this.base = base; this.cookies = new Map(); }
+  constructor(base) { this.base = base; this.cookies = new Map(); this.headers = {}; }
 
   async req(method, p, body) {
-    const headers = {};
+    const headers = { ...this.headers };
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (this.cookies.size) headers.cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ');
     const res = await fetch(this.base + p, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' });
