@@ -106,12 +106,53 @@ async function startMailCapture() {
   return { port: server.server.address().port, messages, close: () => new Promise((r) => server.close(r)) };
 }
 
+// ---- The panel process ------------------------------------------------------------
+
+// freePort() releases a port before the panel opens it, so another process (e.g.
+// the stack of a test file running in parallel) can take it in between.
+const START_ATTEMPTS = 5;
+
+/** Starts src/server.js on two free ports; tries new ones if one was taken meanwhile. */
+async function startPanel(baseEnv, overrides) {
+  for (let attempt = 1; ; attempt++) {
+    const [port, adminPort] = [await freePort(), await freePort()];
+    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'src/server.js'], {
+      cwd: root,
+      env: { ...baseEnv, PORT: String(port), ADMIN_PORT: String(adminPort), ...overrides },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const output = [];
+    child.stdout.on('data', (d) => output.push(d.toString()));
+    child.stderr.on('data', (d) => output.push(d.toString()));
+    // 'close', not 'exit': by then all output (the error message) has arrived.
+    let exited = null;
+    child.on('close', (code, signal) => { exited = code ?? signal; });
+
+    const customerUrl = `http://127.0.0.1:${port}`;
+    const adminUrl = `http://127.0.0.1:${adminPort}`;
+    try {
+      await waitFor(async () => {
+        if (exited !== null) throw new Error(`panel exited with code ${exited}:\n${output.join('').slice(-3000)}`);
+        // Wait for our own process to report both ports: if one was taken, another
+        // panel may be the one answering there.
+        const log = output.join('');
+        if (![customerUrl, adminUrl].every((url) => log.includes(`Server listening at ${url}"`))) return false;
+        try { return (await fetch(`${customerUrl}/healthz`)).ok && (await fetch(`${adminUrl}/healthz`)).ok; } catch { return false; }
+      }, { timeout: 20_000, interval: 100, what: 'the panel to start' });
+      return { child, output, customerUrl, adminUrl, hasExited: () => exited !== null };
+    } catch (err) {
+      child.kill('SIGKILL');
+      if (attempt < START_ATTEMPTS && output.join('').includes('EADDRINUSE')) continue;
+      throw err;
+    }
+  }
+}
+
 // ---- The stack ------------------------------------------------------------------
 
 export async function startStack({ env = {}, mail = false } = {}) {
   const mock = await startMockPve();
   const smtp = mail ? await startMailCapture() : null;
-  const [port, adminPort] = [await freePort(), await freePort()];
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pve-panel-test-'));
 
   const childEnv = {
@@ -126,9 +167,7 @@ export async function startStack({ env = {}, mail = false } = {}) {
     PVE_TOKEN_ID: 'panel@pve!panel',
     PVE_TOKEN_SECRET: 'x',
     HOST: '127.0.0.1',
-    PORT: String(port),
     ADMIN_HOST: '127.0.0.1',
-    ADMIN_PORT: String(adminPort),
     CUSTOMER_NETWORKS: 'true',
     VPN_ENABLED: 'true',
     VPN_GATEWAY_VMID: '150',
@@ -138,30 +177,17 @@ export async function startStack({ env = {}, mail = false } = {}) {
     INITIAL_ADMIN_PASSWORD: ADMIN.password,
     UPDATE_CHECK: 'false',
     AGENT_UNRESPONSIVE_SECONDS: '15',
-    ...env,
   };
-  const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'src/server.js'], {
-    cwd: root, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  const output = [];
-  child.stdout.on('data', (d) => output.push(d.toString()));
-  child.stderr.on('data', (d) => output.push(d.toString()));
-  let exited = null;
-  child.on('exit', (code) => { exited = code; });
-
-  const customerUrl = `http://127.0.0.1:${port}`;
-  const adminUrl = `http://127.0.0.1:${adminPort}`;
+  let panel;
   try {
-    await waitFor(async () => {
-      if (exited !== null) throw new Error(`panel exited with code ${exited}:\n${output.join('').slice(-3000)}`);
-      try { return (await fetch(`${customerUrl}/healthz`)).ok && (await fetch(`${adminUrl}/healthz`)).ok; } catch { return false; }
-    }, { timeout: 20_000, what: 'the panel to start' });
+    panel = await startPanel(childEnv, env);
   } catch (err) {
-    child.kill('SIGKILL');
     await mock.close();
     await smtp?.close();
+    fs.rmSync(dir, { recursive: true, force: true });
     throw err;
   }
+  const { child, output, customerUrl, adminUrl, hasExited } = panel;
 
   const stack = {
     mock, smtp, customerUrl, adminUrl, dir,
@@ -216,10 +242,10 @@ export async function startStack({ env = {}, mail = false } = {}) {
     },
 
     async stop() {
-      if (exited === null) {
+      if (!hasExited()) {
         child.kill('SIGTERM');
-        await Promise.race([new Promise((r) => child.once('exit', r)), sleep(5000)]);
-        if (exited === null) child.kill('SIGKILL');
+        await Promise.race([new Promise((r) => child.once('close', r)), sleep(5000)]);
+        if (!hasExited()) child.kill('SIGKILL');
       }
       await mock.close();
       await smtp?.close();
