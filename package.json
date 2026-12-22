@@ -22,10 +22,10 @@
     "vm:assign": "node --disable-warning=ExperimentalWarning scripts/assign-vm.js",
     "user:reset-2fa": "node --disable-warning=ExperimentalWarning scripts/reset-2fa.js",
     "db:backup": "node --disable-warning=ExperimentalWarning scripts/backup-db.js",
-    "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec \"test/unit/**/*.test.mjs\" \"test/api/**/*.test.mjs\"",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=12 --test-reporter=spec \"test/unit/**/*.test.mjs\" \"test/api/**/*.test.mjs\"",
     "test:unit": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec \"test/unit/**/*.test.mjs\"",
-    "test:api": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec \"test/api/**/*.test.mjs\"",
-    "test:coverage": "node --disable-warning=ExperimentalWarning --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout \"test/unit/**/*.test.mjs\" \"test/api/**/*.test.mjs\"",
+    "test:api": "node --disable-warning=ExperimentalWarning --test --test-concurrency=12 --test-reporter=spec \"test/api/**/*.test.mjs\"",
+    "test:coverage": "node --disable-warning=ExperimentalWarning --test --test-concurrency=12 --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout \"test/unit/**/*.test.mjs\" \"test/api/**/*.test.mjs\"",
     "test:e2e": "playwright test"
   },
   "engines": {
