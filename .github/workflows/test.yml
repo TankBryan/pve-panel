@@ -1,5 +1,5 @@
 # Automated tests: unit + API tests (simulated Proxmox, real panel process) on
-# Node 22 and 24, and browser tests (Playwright, Chromium).
+# the Node.js major of the Dockerfile (22), and browser tests (Playwright, Chromium).
 #
 # Runs for pull requests and branches other than main. On main and on release tags
 # the Docker workflow calls this workflow first and only publishes the image when all
@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24]
+        node: [22]   # keep in step with the FROM line of the Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

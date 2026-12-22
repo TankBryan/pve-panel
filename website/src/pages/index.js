@@ -9,7 +9,7 @@ const FEATURES = [
   ['Isolated networks', 'A private SDN network per customer with DHCP and NAT, firewall isolation, and no way into your internal networks.'],
   ['Remote access', 'A central WireGuard gateway with per-customer access, or the customer’s own Tailscale tailnet.'],
   ['Modern sign-in', 'Passwords with TOTP 2FA and recovery codes, or OpenID Connect single sign-on with PKCE and PAR.'],
-  ['Easy to run', 'One container for amd64 and arm64: Docker Compose, Portainer or a NAS. Releases and update checks built in.'],
+  ['Easy to run', 'One amd64 container: Docker Compose, Portainer or a NAS. Releases and update checks built in.'],
 ];
 
 export default function Home() {

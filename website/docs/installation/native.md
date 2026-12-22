@@ -6,8 +6,9 @@ sidebar_position: 5
 Requires Node.js 22.13 or newer (it uses Node's built-in `node:sqlite`, so there is nothing to compile).
 
 :::warning Keep Node.js patched
-Use the newest patch release of Node.js 22 or 24 (at least **22.23.4** or **24.22.1**,
-which fix CVE-2026-111497 in the bundled Brotli decoder and further security issues).
+Use the newest patch release of Node.js 22 (at least **22.23.4**, which fixes
+CVE-2026-111497 in the bundled Brotli decoder and further security issues). CI tests
+Node.js 22 only; on Node.js 24, use at least **24.22.1** and test it yourself.
 The Docker image already contains a fixed version.
 :::
 

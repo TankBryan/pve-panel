@@ -5,7 +5,7 @@ sidebar_position: 3
 
 Instead of building on the server or NAS, let GitHub build the image and
 download the finished image from the GitHub Container Registry (`ghcr.io`). The
-workflow `.github/workflows/docker-publish.yml` builds for amd64 and arm64 on
+workflow `.github/workflows/docker-publish.yml` builds for amd64 on
 every push to `main` and every release tag, and publishes the image with an SBOM
 and signed build provenance. Pull requests only build (as a test).
 
@@ -19,7 +19,7 @@ and signed build provenance. Pull requests only build (as a test).
    `.gitignore` keeps `.env`, the database and `node_modules` out of the repository;
    no secrets go to GitHub, and none are in the image.
 2. **Watch it build** in the repository's **Actions** tab (the first run takes a
-   few minutes; the arm64 part is emulated). The image then appears under
+   few minutes). The image then appears under
    **Packages** as `ghcr.io/sebastianflint/pve-panel`.
 3. **Releases:** see [Versions, releases and updates](../administration/updates.md) (`npm version`, then
    `git push --follow-tags`).

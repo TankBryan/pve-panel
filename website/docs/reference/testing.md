@@ -36,7 +36,7 @@ customers before going live.
 
 | Workflow | When | What |
 |---|---|---|
-| **Tests** | pull requests, branches other than `main` | unit + API tests on Node 22 and 24, browser tests |
+| **Tests** | pull requests, branches other than `main` | unit + API tests and browser tests on Node 22 (the major of the Docker image) |
 | **Docker image** | `main`, release tags | runs the same tests first; builds and publishes the image only if they pass |
 | **CodeQL** | `main`, pull requests, weekly | code scanning for security issues (Security → Code scanning) |
 | **Documentation** | changes in `website/` | builds this site, fails on broken links |

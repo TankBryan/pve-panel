@@ -421,7 +421,7 @@ Published container image:
 ghcr.io/sebastianflint/pve-panel
 ```
 
-The GitHub workflow builds `amd64` and `arm64` images from `main` and release tags, with an SBOM and signed build provenance.
+The GitHub workflow builds `amd64` images from `main` and release tags, with an SBOM and signed build provenance.
 
 For a server or NAS deployment, use one of:
 
