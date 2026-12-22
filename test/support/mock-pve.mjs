@@ -323,7 +323,7 @@ export async function startMockPve({ port = 0 } = {}) {
       if (rest === '/config' && req.method === 'PUT') { const b = await body(req);
         if ('sockets' in b) return send(res, null, 400, 'property is not defined in schema and the schema does not allow additional properties: sockets');
         Object.assign(vm.cfg, b); if (b.cores) vm.maxcpu = Number(b.cores); if (b.memory) vm.maxmem = Number(b.memory) * 2 ** 20; log('CT CONFIG', vmid, JSON.stringify(b)); return send(res, null); }
-      if (rest === '/status/current') return send(res, { status: vm.status, cpus: vm.maxcpu, uptime: 600, mem: vm.maxmem / 4, maxmem: vm.maxmem });
+      if (rest === '/status/current') return send(res, { status: vm.status, cpu: 0.07, cpus: vm.maxcpu, uptime: 600, mem: vm.maxmem / 4, maxmem: vm.maxmem });
     }
     if (!vm) return send(res, null, 500, `Configuration file 'nodes/pve1/qemu-server/${vmid}.conf' does not exist`);
     if (rest === '' && req.method === 'DELETE') { destroyed.push(`DELETE ${vmid} ${u.search}`); log('DESTROY', vmid, u.search);
@@ -350,7 +350,7 @@ export async function startMockPve({ port = 0 } = {}) {
       vm.status = (a==='start'||a==='reboot')?'running':'stopped'; if (a==='start'||a==='reboot') started.set(vmid, Date.now());
       if ((a==='start'||a==='reboot') && vm.wu?.stage === 'restart-required') { vm.wu.stage = 'restarting'; vm.wu.stageAt = Date.now(); }
       if (vm.pending) { vm.maxcpu = Number(vm.cfg.cores); vm.maxmem = Number(vm.cfg.memory)*2**20; delete vm.pending; log('PENDING applied', vmid); } })); }
-    if (rest === '/status/current') return send(res, { status: vm.status, cpus: vm.maxcpu, uptime: 600, mem: vm.maxmem/4, maxmem: vm.maxmem, agent: 0 });
+    if (rest === '/status/current') return send(res, { status: vm.status, cpu: 0.07, cpus: vm.maxcpu, uptime: 600, mem: vm.maxmem/4, maxmem: vm.maxmem, agent: 0 });
     if (rest.startsWith('/firewall')) { const b = req.method==='GET'||req.method==='DELETE' ? Object.fromEntries(u.searchParams) : await body(req);
       vm.fwRules ??= [];
       if (rest === '/firewall/rules' && req.method === 'POST') vm.fwRules.splice(Number(b.pos ?? vm.fwRules.length), 0, b);

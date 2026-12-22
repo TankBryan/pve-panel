@@ -62,3 +62,19 @@ test('specs and power actions do not wait for the IP addresses', async ({ page }
   release();
   await expect(page.locator('#ip-list')).toContainText('10.0.0.102');
 });
+
+test('CPU and memory are shown on the server page and refresh by themselves', async ({ page }) => {
+  await signIn(page);
+  let cpu = 0.42;
+  await page.route('**/api/vms/102/status', (route) => route.fulfill({
+    json: { status: 'running', cpu, cores: 2, mem: 1024 ** 3, maxmem: 4 * 1024 ** 3 },
+  }));
+  await page.locator('.unit[data-vmid="102"]').click();
+  await expect(page.locator('[data-live="cpu"] .live-value')).toHaveText('42%');
+  await expect(page.locator('[data-live="mem"] .live-value')).toHaveText('25%');
+  cpu = 0.9;
+  await expect(page.locator('[data-live="cpu"] .live-value')).toHaveText('90%');
+  // still there on the other tabs
+  await page.locator('[data-tab="snapshots"]').click();
+  await expect(page.locator('[data-live="cpu"]')).toBeVisible();
+});
