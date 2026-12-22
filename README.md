@@ -490,7 +490,7 @@ The running version is stamped into the image by the release workflow — nothin
 
 - **Admin portal:** version badge in the top bar (a dot = update available) and an **About** tab with version, commit, build date, uptime and update instructions
 - **Customer portal:** the version number in the sidebar and on the Account page (`SHOW_VERSION_TO_CUSTOMERS=false` hides it)
-- **Update check:** asks GitHub for the latest release, at most every 6 hours (`UPDATE_CHECK=false` turns it off)
+- **Update check:** asks GitHub for a newer image published from `main` and, separately, a newer upstream release, at most every 6 hours; installs nothing (`UPDATE_CHECK=false` turns it off)
 
 ### Publishing a release
 

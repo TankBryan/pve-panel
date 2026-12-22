@@ -681,12 +681,18 @@ function checkSecurity(c, ctx) {
 
 async function checkMaintenance(c) {
   const u = await updateStatus();
+  const fork = u.mode === 'fork';
   if (u.updateAvailable) {
-    c.add('maintenance', 'upd:version', 'warn', `Version ${u.latest.version} is available`, `Running ${versionInfo.version}. See the About tab for how to update.`);
-  } else if (u.checked && u.latest) {
-    c.add('maintenance', 'upd:version', 'ok', `Running the latest release (${versionInfo.version})`);
+    c.add('maintenance', 'upd:version', 'warn', fork ? `A ${u.name} update is available (${u.latest.version})` : `Version ${u.latest.version} is available`,
+      `Running ${versionInfo.version}. See the About tab for how to update.`);
+  } else if (fork ? u.upToDate : u.checked && u.latest) {
+    c.add('maintenance', 'upd:version', 'ok', fork ? `Running the latest published ${u.name} image (${versionInfo.version})` : `Running the latest release (${versionInfo.version})`);
   } else {
     c.add('maintenance', 'upd:version', 'info', `Running ${versionInfo.version}`, u.reason ? `Couldn't check for updates: ${u.reason}.` : '');
+  }
+  if (u.upstream?.status === 'pending') {
+    c.add('maintenance', 'upd:upstream', 'info', `Upstream ${u.upstream.latest.version} is not in ${u.name} yet`,
+      `Merge upstream/main into main; there is nothing to redeploy until the new image is published.`);
   }
 
   const dir = path.join(path.dirname(path.resolve(config.dbPath)), 'backups');

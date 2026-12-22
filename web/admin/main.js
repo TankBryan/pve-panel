@@ -52,7 +52,7 @@ function showVersion(about) {
   badge.hidden = false;
   badge.classList.toggle('has-update', !!update);
   badge.textContent = `v${about.version}`;
-  badge.title = update ? `Version ${about.update.latest.version} is available` : 'About this version';
+  badge.title = update ? `${about.update.name ? `${about.update.name} update` : 'Version'} ${about.update.latest.version} is available` : 'About this version';
 }
 $('#version-badge').addEventListener('click', () => admin.openTab('about'));
 

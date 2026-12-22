@@ -9,7 +9,7 @@
   "main": "src/server.js",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sebastianflint/pve-panel.git"
+    "url": "git+https://github.com/TankBryan/pve-panel.git"
   },
   "homepage": "https://github.com/sebastianflint/pve-panel#readme",
   "bugs": {

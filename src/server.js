@@ -176,7 +176,8 @@ await customer.listen({ port: config.port, host: config.host });
 await admin.listen({ port: config.adminPort, host: config.adminHost });
 
 setTimeout(() => updateStatus().then((u) => {
-  if (u.updateAvailable) admin.log.warn(`A newer version is available: ${u.latest.version} (${u.latest.url})`);
+  if (u.updateAvailable) admin.log.warn(`A newer ${u.name ? `${u.name} image` : 'version'} is available: ${u.latest.version} (${u.latest.url})`);
+  if (u.upstream?.status === 'pending') admin.log.info(`Upstream ${u.upstream.latest.version} is not in ${u.name} yet (${u.upstream.latest.url})`);
 }), 15_000).unref();
 
 // Make sure the VPN gateway matches the database (e.g. after it was rebuilt),

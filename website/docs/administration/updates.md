@@ -30,10 +30,20 @@ workflow, so there's nothing to edit by hand:
 - **First release:** `package.json` starts at `1.0.0`; publish it once with
   `git tag -a v1.0.0 -m "v1.0.0"` and `git push --follow-tags`. From then on use
   `npm version`.
-- **Update check:** About asks GitHub for the latest release (cached 6 hours,
-  "Check for updates now" forces it). It needs outbound access to
-  `api.github.com`; for a private repository it can't see releases.
-  `UPDATE_CHECK=false` turns it off.
+- **Update check:** About asks GitHub (cached 6 hours, "Check for updates now"
+  forces it). It needs outbound access to `api.github.com`; for a private
+  repository it can't see anything. `UPDATE_CHECK=false` turns it off. It never
+  installs anything. What it asks depends on the repository the panel comes from
+  (`PANEL_REPO_URL`, else `repository` in `package.json`):
+  - **This fork (RevoNexa):** has the *Docker image* workflow successfully
+    published a commit from `main` that is newer than the running one? Builds that
+    are still running or have failed don't count. Releases of
+    `sebastianflint/pve-panel` are reported separately: a release that isn't in
+    your image yet has to be merged into `main` first.
+  - **The original project:** is there a newer GitHub release?
+
+  `UPDATE_CHECK_URL` replaces the "latest release" request (on the fork: the
+  upstream one).
 - **Which image to run:** `latest` is the newest release. `1.0` follows only `1.0.x`
   fixes, `1.0.0` is fully pinned, and `edge` is the newest development build from
   `main` (for testing). Releasing an *older* line later (e.g. `1.3.1` after `1.4.0`)

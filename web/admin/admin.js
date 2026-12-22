@@ -1370,16 +1370,49 @@ export function createAdmin({ root, api, toast, fail, confirmAction, promptText,
     };
     const ext = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 
-    const status = !u.checked
-      ? `<div class="notice about-notice"><p><strong>Couldn't check for updates.</strong> ${esc(u.reason ?? '')}</p></div>`
+    const day = (d) => esc(new Date(d).toLocaleDateString());
+    const note = (kind, html) => `<div class="notice ${kind} about-notice">${html}</div>`;
+    const failed = note('', `<p><strong>Couldn't check for updates.</strong> ${esc(u.reason ?? '')}</p>`);
+
+    const releaseNotice = () => (!u.checked
+      ? failed
       : u.updateAvailable
-        ? `<div class="notice warn about-notice">
-             <p><strong>Version ${esc(u.latest.version)} is available</strong>${u.latest.publishedAt ? `, released ${esc(new Date(u.latest.publishedAt).toLocaleDateString())}` : ''}.
-               ${ext(u.latest.url, "See what's new")}.</p>
-           </div>`
+        ? note('warn', `<p><strong>Version ${esc(u.latest.version)} is available</strong>${u.latest.publishedAt ? `, released ${day(u.latest.publishedAt)}` : ''}.
+               ${ext(u.latest.url, "See what's new")}.</p>`)
         : u.latest
-          ? `<div class="notice about-notice ok"><p><strong>You're running the latest release.</strong></p></div>`
-          : `<div class="notice about-notice"><p>${esc(u.reason ?? 'No releases published yet.')}</p></div>`;
+          ? note('ok', `<p><strong>You're running the latest release.</strong></p>`)
+          : note('', `<p>${esc(u.reason ?? 'No releases published yet.')}</p>`));
+
+    // A fork: its own image (something to install now) and the upstream release
+    // (something to merge first) are two different things.
+    const imageNotice = () => {
+      if (!u.checked) return failed;
+      if (u.updateAvailable) {
+        const n = u.latest.commitCount;
+        return note('warn', `<p><strong>${esc(u.name)} update available: ${esc(u.latest.version)}</strong>, published ${day(u.latest.publishedAt)}.
+            ${ext(u.latest.url, `See the ${n} new commit${n > 1 ? 's' : ''}`)}.</p>
+          <ul>${u.latest.commits.map((c) => `<li>${ext(c.url, esc(c.sha.slice(0, 7)))} ${esc(c.title)}</li>`).join('')}</ul>`);
+      }
+      return u.upToDate
+        ? note('ok', `<p><strong>You're running the latest published ${esc(u.name)} image.</strong></p>`)
+        : note('', `<p>${esc(u.reason ?? '')}</p>`);
+    };
+    const upstreamNotice = () => {
+      const up = u.upstream;
+      if (!up.checked) return note('', `<p><strong>Couldn't check upstream.</strong> ${esc(up.reason ?? '')}</p>`);
+      if (!up.latest) return note('', `<p>Upstream: ${esc(up.reason)}</p>`);
+      const release = ext(up.latest.url, `Upstream ${esc(up.latest.version)}`);
+      const text = {
+        integrated: `${release}, the latest upstream release, is included in your version.`,
+        'in-update': `${release} is included in the ${esc(u.name)} update above.`,
+        pending: `<strong>${release} is not in ${esc(u.name)} yet.</strong> Merge it into <span class="mono">main</span> first; there is nothing to redeploy for it until then.`,
+        unknown: `<strong>${release} is newer than your version.</strong> Couldn't tell whether a published ${esc(u.name)} image has it.`,
+      }[up.status];
+      return note(up.status === 'integrated' ? 'ok' : '', `<p>${text}</p>`);
+    };
+
+    const fork = u.mode === 'fork';
+    const status = fork ? imageNotice() + upstreamNotice() : releaseNotice();
 
     root.querySelector('#admin-body').innerHTML = `
       <div class="about">
@@ -1408,8 +1441,10 @@ export function createAdmin({ root, api, toast, fail, confirmAction, promptText,
           <li><strong>UGREEN Docker app:</strong> Project, your project, redeploy it (it pulls the image again).</li>
           <li><strong>Command line:</strong> <span class="mono">docker compose pull && docker compose up -d</span></li>
         </ol>
-        <p class="muted small">If you pinned a release in <span class="mono">PANEL_IMAGE</span>, change the version
-          there first. Your data stays in the volume; database changes are applied automatically at start.</p>
+        <p class="muted small">${fork
+          ? `<span class="mono">PANEL_IMAGE</span> must be <span class="mono">${esc(u.image)}</span>.`
+          : `If you pinned a release in <span class="mono">PANEL_IMAGE</span>, change the version
+          there first.`} Your data stays in the volume; database changes are applied automatically at start.</p>
       </div>`;
   }
 
