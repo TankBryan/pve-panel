@@ -25,6 +25,7 @@ test("another customer's server answers 404 everywhere, like a server that doesn
     ['get', '/api/vms/101'],
     ['get', '/api/vms/101/ips'],
     ['get', '/api/vms/101/status'],
+    ['put', '/api/vms/101/name', { name: 'stolen' }],
     ['post', '/api/vms/101/power/start'],
     ['get', '/api/vms/101/snapshots'],
     ['post', '/api/vms/101/snapshots', { name: 'x' }],
@@ -63,4 +64,15 @@ test('servers assigned by the admin cannot be deleted, reinstalled or resized by
   assert.equal((await lena.del('/api/vms/101')).status, 403);
   assert.equal((await lena.post('/api/vms/101/reinstall', { templateId: 9000, username: 'ops', password: 'a-long-password-1' })).status, 403);
   assert.equal((await lena.post('/api/vms/101/resize', { cores: 4 })).status, 403);
+});
+
+test('a customer renames their own server in the panel only', async () => {
+  const r = await lena.put('/api/vms/101/name', { name: '  Web\u202e prod  ' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { name: 'Web prod', custom: true });
+  assert.equal((await lena.get('/api/vms/101')).json.name, 'Web prod');
+  assert.equal((await lena.put('/api/vms/101/name', { name: 'x'.repeat(81) })).status, 400);
+  const reset = await lena.put('/api/vms/101/name', { name: '' });
+  assert.equal(reset.json.custom, false);
+  assert.notEqual(reset.json.name, 'Web prod');
 });

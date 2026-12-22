@@ -30,6 +30,7 @@ const ACTION_LABELS = {
   admin_vm_assign: 'Assigned server',
   admin_vm_unassign: 'Unassigned server',
   admin_vm_rename: 'Renamed server',
+  vm_rename: 'Renamed server',
   admin_login: 'Signed in to administration',
   admin_login_failed: 'Failed administration sign-in',
   admin_limits: 'Changed limits',
@@ -1393,7 +1394,7 @@ export function createAdmin({ root, api, toast, fail, confirmAction, promptText,
                 const d = a.detail ? JSON.parse(a.detail) : null;
                 if (d?.email && (a.action.startsWith('admin_') || a.action.endsWith('login_failed'))) detail = d.email;
                 if (d?.hostname) detail = d.hostname;
-                if (d?.label && a.action.startsWith('admin_template')) detail = d.label;
+                if (d?.label && (a.action.startsWith('admin_template') || a.action === 'vm_rename')) detail = d.label;
                 if (d?.error) detail = d.error;
                 if (d?.reason && a.action.includes('sso')) detail = d.reason;
                 if (d?.passkey) detail = d.reason ? `passkey: ${d.reason}` : 'with a passkey';

@@ -381,6 +381,7 @@ function renderDetail() {
   if (state.account.tailscale && vm.type !== 'lxc') tabs.push(['remote', 'Remote access', 'link']);
   if (state.account.backups) tabs.push(['backups', 'Backups', 'archive']);
   if (vm.osFamily === 'windows') tabs.push(['updates', 'Updates', 'download']);
+  tabs.push(['settings', 'Settings', 'gear']);
 
   $('#detail').innerHTML = `
     <div class="page">
@@ -418,6 +419,7 @@ function renderTab() {
   if (state.tab === 'snapshots') renderSnapshots(body);
   if (state.tab === 'console') renderConsole(body);
   if (state.tab === 'remote') renderRemote(body);
+  if (state.tab === 'settings') renderSettings(body);
   if (state.tab === 'updates') renderUpdates(body);
   if (state.tab === 'backups') { state.browse = null; renderBackups(body); }
 }
@@ -536,6 +538,34 @@ async function renderSnapshots(body) {
           </span>
         </label>` : ''}
     </form>`;
+}
+
+function renderSettings(body) {
+  const vm = state.detail;
+  body.innerHTML = `
+    <div class="section-head"><h2>Server name</h2></div>
+    <p class="muted" style="max-width:60ch">The name shown in this panel and in its emails. It doesn't change the
+      server itself, such as its hostname. Leave it empty to go back to the original name.</p>
+    <form id="rename-form" class="snap-form">
+      <label>Name <input name="name" maxlength="80" autocomplete="off" value="${esc(vm.label ?? '')}" placeholder="${esc(vm.name)}"></label>
+      <button class="btn primary">Save name</button>
+    </form>`;
+}
+
+async function submitRename(form) {
+  const vmid = state.selected;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  try {
+    const r = await api(`/api/vms/${vmid}/name`, { method: 'PUT', body: { name: form.elements.name.value } });
+    toast(r.custom ? 'Name saved' : 'Original name restored');
+    await loadList();
+    if (state.selected !== vmid) return;
+    await loadDetail();
+  } catch (err) {
+    fail(err);
+    button.disabled = false;
+  }
 }
 
 function renderConsole(body) {
@@ -1875,6 +1905,11 @@ $('#detail').addEventListener('submit', (e) => {
   if (e.target.id === 'resize-form') {
     e.preventDefault();
     submitResize(e.target);
+    return;
+  }
+  if (e.target.id === 'rename-form') {
+    e.preventDefault();
+    submitRename(e.target);
     return;
   }
   if (e.target.id !== 'create-form') return;
