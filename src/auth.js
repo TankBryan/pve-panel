@@ -7,6 +7,8 @@ import * as totp from './totp.js';
 import * as oidc from './oidc.js';
 import { checkInvitation, acceptInvitation } from './invite.js';
 import * as passkeys from './passkeys.js';
+import { NEW_PASSWORD, passwordState, changePassword } from './password.js';
+import { resetAvailable, requestReset, checkReset, resetPassword } from './password-reset.js';
 
 // Password sign-ins per minute and address. Only the test suite raises it (all
 // browser tests sign in from 127.0.0.1 within a minute).
@@ -19,7 +21,8 @@ const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
 
 const findByEmail = db.prepare('SELECT * FROM users WHERE email = ?');
 const findById = db.prepare(`
-  SELECT id, email, is_admin, can_create, max_servers, max_cores, max_memory_mb, max_disk_gb, deleting
+  SELECT id, email, is_admin, can_create, max_servers, max_cores, max_memory_mb, max_disk_gb, deleting,
+         password_set, session_version
   FROM users WHERE id = ?
 `);
 
@@ -52,7 +55,9 @@ async function authPlugin(app, { scope }) {
     if (req.user.scope !== scope) return reply.code(401).send({ error: 'Sign in to continue' });
     // Re-check the database so deleted users and revoked admins lose access immediately.
     const account = findById.get(req.user.sub);
-    if (!account || account.deleting || (adminOnly && !account.is_admin)) {
+    // Tokens issued before the upgrade carry no version: they count as 0.
+    if (!account || account.deleting || (adminOnly && !account.is_admin)
+        || (req.user.sv ?? 0) !== account.session_version) {
       return reply.code(401).send({ error: 'Sign in to continue' });
     }
     req.account = account;
@@ -65,9 +70,13 @@ async function authPlugin(app, { scope }) {
   });
   const pendingCookie = `${cookieName}_2fa`;
   const me = (u) => ({ id: u.id, email: u.email, isAdmin: !!u.is_admin });
+  // `user` is the row whose credentials were checked: if the sessions are
+  // revoked while that check runs, the token is already out of date.
+  const sessionClaims = (user) => ({ sub: user.id, scope, sv: user.session_version });
+  const pendingClaims = (user, stage) => ({ sub: user.id, scope: `${scope}:2fa`, stage, sv: user.session_version });
 
   async function startSession(req, reply, user, how) {
-    const token = await reply.jwtSign({ sub: user.id, scope });
+    const token = await reply.jwtSign(sessionClaims(user));
     req.account = user;
     audit(req, null, adminOnly ? 'admin_login' : 'login', how === 'passkey' ? { passkey: true } : how ? { twoFactor: how } : null);
     return reply
@@ -78,7 +87,7 @@ async function authPlugin(app, { scope }) {
 
   /** Password was right; the second step is pending for 5 minutes. */
   function pending(reply, user, stage) {
-    const token = app.jwt.sign({ sub: user.id, scope: `${scope}:2fa`, stage }, { expiresIn: '5m' });
+    const token = app.jwt.sign(pendingClaims(user, stage), { expiresIn: '5m' });
     return reply.setCookie(pendingCookie, token, cookieOpts(300)).send({ twoFactor: stage });
   }
 
@@ -88,6 +97,7 @@ async function authPlugin(app, { scope }) {
       if (claim.scope !== `${scope}:2fa` || claim.stage !== stage) return null;
       const user = findByEmail.get(db.prepare('SELECT email FROM users WHERE id = ?').get(claim.sub)?.email ?? '');
       if (!user || user.deleting || (adminOnly && !user.is_admin)) return null;
+      if ((claim.sv ?? 0) !== user.session_version) return null;
       return user;
     } catch {
       return null;
@@ -156,7 +166,7 @@ async function authPlugin(app, { scope }) {
     const codes = totp.activate(user.id, String(req.body.code).replace(/\s/g, ''));
     if (!codes) return reply.code(400).send({ error: 'That code is not correct. Enter the 6-digit code your app shows now.' });
     audit({ account: user, ip: req.ip }, null, 'twofa_enabled');
-    const token = await reply.jwtSign({ sub: user.id, scope });
+    const token = await reply.jwtSign(sessionClaims(user));
     req.account = user;
     audit(req, null, adminOnly ? 'admin_login' : 'login', { twoFactor: 'setup' });
     return reply
@@ -183,6 +193,39 @@ async function authPlugin(app, { scope }) {
         },
       },
     }, async (req) => acceptInvitation(req, req.body.token, req.body.password));
+
+    // ---- Forgot password: a one-time link by email ----------------------------
+    app.post('/api/password/forgot', {
+      config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
+      schema: { body: { type: 'object', required: ['email'], properties: { email: { type: 'string', maxLength: 254 } } } },
+    }, async (req, reply) => {
+      // Depends only on the panel's settings, never on the address entered.
+      if (!resetAvailable()) {
+        return reply.code(503).send({ error: 'Resetting a password by email is not available. Contact your provider.' });
+      }
+      // The account is looked up only after the answer has left, so neither the
+      // answer nor its timing says whether the address is known.
+      const { email } = req.body;
+      const from = { ip: req.ip, log: req.log }; // read while the connection is certainly there
+      setImmediate(() => requestReset(from, email).catch((err) => from.log.error(err, 'password reset request failed')));
+      return reply.code(202).send({ ok: true });
+    });
+
+    app.post('/api/password/reset/check', {
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      schema: { body: { type: 'object', required: ['token'], properties: { token: tokenBody } } },
+    }, async (req) => checkReset(req.body.token));
+
+    app.post('/api/password/reset', {
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        body: {
+          type: 'object',
+          required: ['token', 'password'],
+          properties: { token: tokenBody, password: { type: 'string', minLength: 12, maxLength: 200 } },
+        },
+      },
+    }, async (req) => resetPassword(req, req.body.token, req.body.password));
   }
 
   // ---- Sign-in options + OIDC ---------------------------------------------------
@@ -191,6 +234,7 @@ async function authPlugin(app, { scope }) {
   app.get('/api/auth/options', async (req) => ({
     password: config.auth.password[scope],
     passkeys: passkeys.relyingParty(scope, req).usable,
+    passwordReset: !adminOnly && resetAvailable(),
     oidc: ssoHere
       ? { enabled: true, label: config.oidc.label, startUrl: `${config.oidc.publicUrl[scope]}/api/auth/oidc/start` }
       : { enabled: false },
@@ -293,12 +337,12 @@ async function authPlugin(app, { scope }) {
       const idpMfa = config.oidc.trustIdpMfa && oidc.idpUsedMfa(claims);
       if (!idpMfa && (user.totp_enabled || user.totp_required)) {
         const stage = user.totp_enabled ? 'verify' : 'setup';
-        const token = app.jwt.sign({ sub: user.id, scope: `${scope}:2fa`, stage }, { expiresIn: '5m' });
+        const token = app.jwt.sign(pendingClaims(user, stage), { expiresIn: '5m' });
         reply.setCookie(pendingCookie, token, cookieOpts(300));
         return continueTo(reply, '/?sso=2fa');
       }
 
-      const session = await reply.jwtSign({ sub: user.id, scope });
+      const session = await reply.jwtSign(sessionClaims(user));
       req.account = user;
       audit(req, null, adminOnly ? 'admin_login' : 'login', { sso: true, idpMfa: oidc.idpUsedMfa(claims) });
       reply.clearCookie(pendingCookie, { path: '/' }).setCookie(cookieName, session, cookieOpts(SESSION_HOURS * 3600));
@@ -332,6 +376,31 @@ async function authPlugin(app, { scope }) {
     // so the TOTP step (and a "2FA required" setting) is satisfied.
     return startSession(req, reply, user, 'passkey');
   });
+
+  // ---- Own account: password (customer portal) --------------------------------
+  if (!adminOnly) {
+    app.get('/api/account/password', { preHandler: app.authenticate }, async (req) => passwordState(req.account));
+
+    app.post('/api/account/password', {
+      preHandler: app.authenticate,
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        body: {
+          type: 'object',
+          required: ['currentPassword', 'newPassword'],
+          properties: { currentPassword: { type: 'string', minLength: 1, maxLength: 200 }, newPassword: NEW_PASSWORD },
+        },
+      },
+    }, async (req, reply) => {
+      const version = await changePassword(req, req.body.currentPassword, req.body.newPassword);
+      // Every session is out of date now; this browser gets a new one.
+      const token = await reply.jwtSign(sessionClaims({ id: req.account.id, session_version: version }));
+      return reply
+        .clearCookie(pendingCookie, { path: '/' })
+        .setCookie(cookieName, token, cookieOpts(SESSION_HOURS * 3600))
+        .send({ ok: true });
+    });
+  }
 
   // ---- Own account: passkeys -----------------------------------------------------------
   // Adding a passkey needs a recent sign-in (or the password), so a stolen session

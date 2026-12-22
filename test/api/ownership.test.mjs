@@ -23,6 +23,9 @@ test('a customer sees only servers assigned to them', async () => {
 test("another customer's server answers 404 everywhere, like a server that doesn't exist", async () => {
   const probes = [
     ['get', '/api/vms/101'],
+    ['get', '/api/vms/101/ips'],
+    ['get', '/api/vms/101/status'],
+    ['put', '/api/vms/101/name', { name: 'stolen' }],
     ['post', '/api/vms/101/power/start'],
     ['get', '/api/vms/101/snapshots'],
     ['post', '/api/vms/101/snapshots', { name: 'x' }],
@@ -46,8 +49,30 @@ test('the owner can control the server and take snapshots', async () => {
   await waitFor(async () => (await lena.get('/api/vms/101/snapshots')).json?.some((s) => s.name === 'before_update'), { what: 'snapshot' });
 });
 
+test("the server page doesn't wait for the guest agent; addresses come separately", async () => {
+  await stack.mock.control('/__slowagent/101/1500');
+  let started = Date.now();
+  assert.equal((await lena.get('/api/vms/101')).status, 200);
+  assert.ok(Date.now() - started < 1000, 'the detail view must not ask the agent');
+  started = Date.now();
+  assert.deepEqual((await lena.get('/api/vms/101/ips')).json, { ips: ['10.0.0.101'] });
+  assert.ok(Date.now() - started >= 1400, 'this request is the one that waits');
+  await stack.mock.control('/__slowagent/101/0');
+});
+
 test('servers assigned by the admin cannot be deleted, reinstalled or resized by the customer', async () => {
   assert.equal((await lena.del('/api/vms/101')).status, 403);
   assert.equal((await lena.post('/api/vms/101/reinstall', { templateId: 9000, username: 'ops', password: 'a-long-password-1' })).status, 403);
   assert.equal((await lena.post('/api/vms/101/resize', { cores: 4 })).status, 403);
+});
+
+test('a customer renames their own server in the panel only', async () => {
+  const r = await lena.put('/api/vms/101/name', { name: '  Web\u202e prod  ' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { name: 'Web prod', custom: true });
+  assert.equal((await lena.get('/api/vms/101')).json.name, 'Web prod');
+  assert.equal((await lena.put('/api/vms/101/name', { name: 'x'.repeat(81) })).status, 400);
+  const reset = await lena.put('/api/vms/101/name', { name: '' });
+  assert.equal(reset.json.custom, false);
+  assert.notEqual(reset.json.name, 'Web prod');
 });

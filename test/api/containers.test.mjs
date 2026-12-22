@@ -91,7 +91,7 @@ test('creates an unprivileged container in the customer\'s network', { timeout: 
   assert.ok(ct.fwRules.some((x) => x.comment === 'panel: allow own network'), 'isolated like a VM');
   assert.equal(Number(ct.fwOptions.enable), 1);
   const detail = (await lena.get(`/api/vms/${vmid}`)).json;
-  assert.deepEqual(detail.ips, ['10.100.1.123'], 'addresses without a guest agent');
+  assert.deepEqual((await lena.get(`/api/vms/${vmid}/ips`)).json.ips, ['10.100.1.123'], 'addresses without a guest agent');
   assert.equal(detail.templateId, ctId);
   assert.equal(detail.diskGb, 8);
 

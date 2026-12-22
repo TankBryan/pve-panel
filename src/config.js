@@ -59,6 +59,10 @@ export const config = {
       admin: process.env.PASSWORD_LOGIN_ADMIN !== 'false',
     },
   },
+  // "Forgot password?" by email (customer portal; needs email to be configured)
+  passwordReset: {
+    minutes: Math.min(1440, Math.max(5, Number(process.env.PASSWORD_RESET_MINUTES) || 30)),
+  },
   oidc: {
     enabled: process.env.OIDC_ENABLED === 'true',
     issuer: (process.env.OIDC_ISSUER || '').trim(),

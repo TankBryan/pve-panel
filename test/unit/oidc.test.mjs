@@ -29,6 +29,19 @@ test('first sign-in links by verified email, later ones by issuer + subject', ()
   assert.equal(again.linked, false);
 });
 
+test('an account created by single sign-on has no password of its own', async () => {
+  const { config } = await import('../../src/config.js');
+  const before = config.oidc.autoCreate;
+  config.oidc.autoCreate = true;
+  try {
+    const { user, created } = resolveAccount({ iss: ISS, sub: 'new-1', email: 'new@example.com', email_verified: true }, { adminOnly: false });
+    assert.equal(created, true);
+    assert.equal(user.password_set, 0);
+  } finally {
+    config.oidc.autoCreate = before;
+  }
+});
+
 test('refuses unverified email, unknown users, other identities and non-admins on the admin port', () => {
   addUser('bob@example.com');
   assert.throws(() => resolveAccount({ iss: ISS, sub: 'b1', email: 'bob@example.com', email_verified: false }, { adminOnly: false }),

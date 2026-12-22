@@ -10,6 +10,7 @@
   <link rel="icon" href="/shared/favicon.ico" sizes="32x32">
   <link rel="icon" href="/shared/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/shared/apple-touch-icon.png">
+  <link rel="stylesheet" href="/vendor/uplot/uPlot.min.css">
   <link rel="stylesheet" href="/shared/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -43,6 +44,7 @@
         <label>Password
           <input name="password" type="password" autocomplete="current-password" required>
         </label>
+        <button type="button" id="forgot-link" class="link-btn forgot-link" hidden>Forgot password?</button>
         <p id="login-error" class="form-error" role="alert"></p>
         <button type="submit" class="btn primary wide">Sign in</button>
       </form>

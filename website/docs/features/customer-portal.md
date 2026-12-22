@@ -18,9 +18,12 @@ state, and VPN access. Below it, the server list with live CPU and memory use.
 
 - **Power:** start, shut down, restart, force stop
 - **Overview:** server ID, operating system (Windows / Linux recognised), CPU, memory,
-  disk, IP addresses (with the QEMU guest agent) and usage graphs for an hour up to a month
+  disk, IP addresses (with the QEMU guest agent) and interactive usage graphs for an hour up to
+  a month: hover for values, drag to zoom, double-click to reset
+- **Live usage:** CPU and memory of a running server, refreshed every 3 seconds
 - **Snapshots:** create (optionally including RAM), roll back, delete — up to the
   configured maximum
+- **Settings:** rename the server in the panel (Proxmox and the hostname are not changed)
 - **Console:** a browser console through the panel; sessions are single-use and short-lived
 - **Remote access:** connect the server to the customer's own Tailscale account
   ([Tailscale](../networking/tailscale.md))
@@ -42,7 +45,13 @@ With the WireGuard gateway enabled, customers add devices (laptop, phone), downl
 configuration or scan a QR code, and reach their private network — and only that.
 See [WireGuard VPN](../networking/wireguard-vpn.md).
 
+## Forgotten password
+
+With email set up, the sign-in page offers
+[Forgot password?](../security/password-reset.md).
+
 ## Account
 
-Customers manage their two-factor authentication and see the panel version under
-**Account** (the email at the bottom of the sidebar).
+Customers change their [password](../security/passwords.md), manage their two-factor
+authentication and passkeys, and see the panel version under **Account** (the email
+at the bottom of the sidebar).

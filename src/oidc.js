@@ -154,7 +154,7 @@ export function resolveAccount(claims, { adminOnly }) {
       // No usable password: this account signs in through the provider.
       const unusable = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 12);
       const { lastInsertRowid } = db.prepare(
-        'INSERT INTO users (email, password_hash, is_admin, oidc_issuer, oidc_subject) VALUES (?, ?, 0, ?, ?)',
+        'INSERT INTO users (email, password_hash, password_set, is_admin, oidc_issuer, oidc_subject) VALUES (?, ?, 0, 0, ?, ?)',
       ).run(email, unusable, claims.iss, claims.sub);
       user = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(lastInsertRowid));
       created = true;

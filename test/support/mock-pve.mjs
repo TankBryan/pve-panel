@@ -6,6 +6,7 @@
 // Test controls (plain HTTP GET on the mock, under /api2/json):
 //   /__flaky/<vmid>/<n>          next n guest-exec-status answers time out
 //   /__lose/<vmid>/<n>[/<text>]  lose n finished exec results ("PID lld does not exist")
+//   /__slowagent/<vmid>/<ms>     the agent takes this long to list its addresses
 //   /__tsapprove/<vmid>          approve the Tailscale subnet route
 //   /__tsowner/<vmid>            Tailscale logout refused (Windows profile owner)
 //   /__recovery/<vmid>           a Recovery partition blocks extending C:
@@ -193,6 +194,7 @@ export async function startMockPve({ port = 0 } = {}) {
     if (p.startsWith('/__wu/')) { const [, , v, scen] = p.split('/'); vms.get(Number(v)).wuScenario = scen; return send(res, 'ok'); }
   if (p.startsWith('/__recovery/')) { vms.get(Number(p.split('/')[2])).recoveryAfterC = true; return send(res, 'ok'); }
     if (p.startsWith('/__flaky/')) { const [, , v, n] = p.split('/'); flaky.set(Number(v), Number(n)); return send(res, 'ok'); }
+    if (p.startsWith('/__slowagent/')) { const [, , v, ms] = p.split('/'); vms.get(Number(v)).agentDelay = Number(ms); return send(res, 'ok'); }
     if (p.startsWith('/__tsapprove/')) { tsApproved.add(Number(p.split('/')[2])); return send(res, 'approved'); }
     if (p === '/__vms') return send(res, [...vms.keys()]);
     if (p.startsWith('/__clearfw/')) { const v = vms.get(Number(p.split('/')[2])); v.fwRules = (v.fwRules ?? []).filter(r => r.type !== 'out'); return send(res, 'cleared'); }
@@ -321,7 +323,7 @@ export async function startMockPve({ port = 0 } = {}) {
       if (rest === '/config' && req.method === 'PUT') { const b = await body(req);
         if ('sockets' in b) return send(res, null, 400, 'property is not defined in schema and the schema does not allow additional properties: sockets');
         Object.assign(vm.cfg, b); if (b.cores) vm.maxcpu = Number(b.cores); if (b.memory) vm.maxmem = Number(b.memory) * 2 ** 20; log('CT CONFIG', vmid, JSON.stringify(b)); return send(res, null); }
-      if (rest === '/status/current') return send(res, { status: vm.status, cpus: vm.maxcpu, uptime: 600, mem: vm.maxmem / 4, maxmem: vm.maxmem });
+      if (rest === '/status/current') return send(res, { status: vm.status, cpu: 0.07, cpus: vm.maxcpu, uptime: 600, mem: vm.maxmem / 4, maxmem: vm.maxmem });
     }
     if (!vm) return send(res, null, 500, `Configuration file 'nodes/pve1/qemu-server/${vmid}.conf' does not exist`);
     if (rest === '' && req.method === 'DELETE') { destroyed.push(`DELETE ${vmid} ${u.search}`); log('DESTROY', vmid, u.search);
@@ -348,7 +350,7 @@ export async function startMockPve({ port = 0 } = {}) {
       vm.status = (a==='start'||a==='reboot')?'running':'stopped'; if (a==='start'||a==='reboot') started.set(vmid, Date.now());
       if ((a==='start'||a==='reboot') && vm.wu?.stage === 'restart-required') { vm.wu.stage = 'restarting'; vm.wu.stageAt = Date.now(); }
       if (vm.pending) { vm.maxcpu = Number(vm.cfg.cores); vm.maxmem = Number(vm.cfg.memory)*2**20; delete vm.pending; log('PENDING applied', vmid); } })); }
-    if (rest === '/status/current') return send(res, { status: vm.status, cpus: vm.maxcpu, uptime: 600, mem: vm.maxmem/4, maxmem: vm.maxmem, agent: 0 });
+    if (rest === '/status/current') return send(res, { status: vm.status, cpu: 0.07, cpus: vm.maxcpu, uptime: 600, mem: vm.maxmem/4, maxmem: vm.maxmem, agent: 0 });
     if (rest.startsWith('/firewall')) { const b = req.method==='GET'||req.method==='DELETE' ? Object.fromEntries(u.searchParams) : await body(req);
       vm.fwRules ??= [];
       if (rest === '/firewall/rules' && req.method === 'POST') vm.fwRules.splice(Number(b.pos ?? vm.fwRules.length), 0, b);
@@ -357,6 +359,9 @@ export async function startMockPve({ port = 0 } = {}) {
       if (rest === '/firewall/options' && req.method === 'GET') return send(res, vm.fwOptions ?? {});
       if (req.method !== 'GET') log('FW', vmid, req.method, rest, JSON.stringify(b)); return send(res, req.method==='GET' ? [] : null); }
     if (rest === '/agent/ping') { if (vm.status==='running' && Date.now()-(started.get(vmid) ?? 0) > 2000) return send(res,{}); return send(res,null,500,'QEMU guest agent is not running'); }
+    if (rest === '/agent/network-get-interfaces') {
+      await new Promise((r) => setTimeout(r, vm.agentDelay ?? 0));
+      return send(res, { result: [{ name: 'eth0', 'ip-addresses': [{ 'ip-address': `10.0.0.${vmid % 250}` }] }] }); }
     if (rest === '/agent/set-user-password') { await body(req); log('AGENT set-user-password (reports OK, changes nothing)', vmid); return send(res,{}); }
     if (rest === '/agent/exec') { const b = new URLSearchParams(await new Promise(r=>{let x='';req.on('data',c=>x+=c);req.on('end',()=>r(x));})); const cmd = b.getAll('command'); const stdin = b.get('input-data');
       log('AGENT EXEC', vmid, JSON.stringify(cmd)); const pid = ++pidSeq; const script = cmd.join(' ');
@@ -421,7 +426,7 @@ export async function startMockPve({ port = 0 } = {}) {
     }
     if (rest === '/agent/exec-status' && (flaky.get(vmid) ?? 0) > 0) { flaky.set(vmid, flaky.get(vmid) - 1); return send(res, null, 500, `VM ${vmid} qga command 'guest-exec-status' failed - got timeout`); }
     if (rest === '/agent/exec-status') { const e = execs.get(String(u.searchParams.get('pid'))); return send(res, Date.now()-e.at > 500 ? { exited: 1, exitcode: e.code, 'out-data': e.out, 'err-data': e.err } : { exited: 0 }); }
-    if (rest === '/rrddata') return send(res, Array.from({length:5},(_,i)=>({time:i,cpu:0.1*i,mem:1e9,maxmem:4e9,netin:100,netout:50})));
+    if (rest === '/rrddata') return send(res, Array.from({length:60},(_,i)=>({time:Math.floor(Date.now()/1000)-(59-i)*60,cpu:0.2+0.15*Math.sin(i/6),mem:1e9+2e8*Math.sin(i/11),maxmem:4e9,netin:40000+30000*Math.sin(i/4),netout:15000+9000*Math.cos(i/5)})));
     if (rest === '/snapshot' && req.method === 'POST') { const b = await body(req); const v = vms.get(vmid);
       return send(res, task('qmsnapshot', vmid, 800, () => { (v.snaps ??= []).push({ name: b.snapname, description: b.description ?? '', snaptime: Math.floor(Date.now() / 1000), vmstate: b.vmstate ? 1 : 0 }); })); }
     if (rest === '/snapshot') return send(res, [...(vms.get(vmid)?.snaps ?? []), { name: 'current' }]);

@@ -188,6 +188,36 @@ export function testMessage(to) {
   };
 }
 
+// ---- Passwords --------------------------------------------------------------------------
+
+export function passwordResetMessage({ email, link, minutes }) {
+  const brand = config.brand.name;
+  const intro = `Someone asked to reset the password of your ${brand} account (${email}).`;
+  const how = `Choose a new password with this personal link. It works once and expires in ${minutes} minutes.`;
+  const footer = "If you didn't ask for this, ignore this email: your password stays as it is.";
+  return {
+    subject: `Reset your ${brand} password`,
+    text: ['Hello,', '', intro, '', how, link, '', footer].join('\n'),
+    html: layout({
+      title: 'Reset your password',
+      paragraphs: [esc(intro), esc(how)],
+      button: { href: link, label: 'Choose a new password' },
+      footer: esc(footer),
+    }),
+  };
+}
+
+export function passwordChangedMessage({ email }) {
+  const brand = config.brand.name;
+  const line = `The password of your ${brand} account (${email}) was just changed with a reset link.`;
+  const footer = "If that wasn't you, contact your provider now and check the security of your mailbox.";
+  return {
+    subject: `Your ${brand} password was changed`,
+    text: ['Hello,', '', line, '', footer].join('\n'),
+    html: layout({ title: 'Your password was changed', paragraphs: [esc(line)], footer: esc(footer) }),
+  };
+}
+
 // ---- Expiry -----------------------------------------------------------------------------
 
 const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });

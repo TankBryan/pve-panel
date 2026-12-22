@@ -4,9 +4,13 @@ import {
 } from '/shared/ui.js';
 import { icon, osIcon, brandMark, applyBrand } from '/shared/icons.js';
 import { netMap } from '/netmap.js';
+import { liveUsage } from '/metrics.js';
+import { usageCharts } from '/charts.js';
 import { signInSecondStep, renderSecurity } from '/shared/twofa.js';
 import { prepareSignIn, resumeSso } from '/shared/signin.js';
 import { renderPasskeys } from '/shared/passkeys.js';
+import { renderPassword } from '/password.js';
+import { showForgotPassword, showPasswordReset } from '/password-reset.js';
 
 const brandReady = applyBrand();
 document.querySelectorAll('[data-brand-mark]').forEach((el) => { el.innerHTML = brandMark(32); });
@@ -54,7 +58,8 @@ async function showLogin() {
   $('#app-view').hidden = true;
   $('#login-view').hidden = false;
   resetLogin();
-  await signInReady;
+  const options = await signInReady;
+  $('#forgot-link').hidden = !options.passwordReset;
   resumeSso({
     form: $('#login-form'),
     box: $('#login-2fa'),
@@ -63,6 +68,12 @@ async function showLogin() {
     onRestart: resetLogin,
   });
 }
+
+$('#forgot-link').addEventListener('click', () => {
+  $('#login-form').hidden = true;
+  $('#login-2fa').hidden = false;
+  showForgotPassword($('#login-2fa'), { email: $('#login-form [name=email]').value, onBack: resetLogin });
+});
 
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -249,6 +260,7 @@ async function select(vmid) {
   if (!state.vms.some((v) => v.vmid === vmid)) return openHome();
   state.view = 'server';
   state.selected = vmid;
+  state.detail = null;      // never keep showing another server's page
   state.tab = 'overview';
   renderList();
   history.replaceState(null, '', `#${vmid}`);
@@ -256,6 +268,9 @@ async function select(vmid) {
 }
 
 // ---------- detail ---------------------------------------------------------
+// Answers can arrive out of order: only the latest request may draw the page.
+let detailRequest = 0;
+
 async function loadDetail() {
   if (!state.selected || state.view !== 'server') return;
   const listed = state.vms.find((v) => v.vmid === state.selected);
@@ -263,10 +278,52 @@ async function loadDetail() {
     renderPending(listed);
     return;
   }
+  const vmid = state.selected;
+  const request = ++detailRequest;
+  const stale = () => request !== detailRequest || state.selected !== vmid || state.view !== 'server';
+  const previous = state.detail?.vmid === vmid ? state.detail : null;
+  if (!previous) renderLoading(listed);
   try {
-    state.detail = await api(`/api/vms/${state.selected}`);
+    const detail = await api(`/api/vms/${vmid}`);
+    if (stale()) return;
+    // Keep the known addresses on screen while they are read again.
+    detail.ips = detail.status === 'running' ? previous?.ips : null;
+    state.detail = detail;
     renderDetail();
-  } catch (err) { fail(err); }
+    if (detail.status === 'running') loadIps(detail);
+  } catch (err) {
+    if (stale()) return;
+    if (!previous) renderLoading(listed, { failed: true });
+    fail(err);
+  }
+}
+
+async function loadIps(detail) {
+  let ips = null;
+  try { ({ ips } = await api(`/api/vms/${detail.vmid}/ips`)); } catch { /* shown as unknown */ }
+  if (state.detail !== detail) return;      // another server, or reloaded since
+  detail.ips = ips;
+  const el = $('#ip-list');
+  if (el) el.innerHTML = ipList(detail);
+}
+
+/** What the server list already knows, shown at once while the rest is fetched. */
+function renderLoading(vm, { failed = false } = {}) {
+  if (!vm) return;
+  $('#detail').innerHTML = `
+    <div class="page">
+      ${crumbs()}
+      <header class="server-head">
+        <span class="os-tile os-${vm.os ?? 'other'} big">${osIcon(vm.os, 28)}</span>
+        <div class="server-title">
+          <h1>${esc(vm.name)}</h1>
+          <p class="state-line"><span class="pill pill-${statusOf(vm)}">${statusWord(vm)}</span></p>
+        </div>
+      </header>
+      <div class="pending">${failed
+        ? `<p>This server's details couldn't be loaded.</p><button class="btn" data-vmid="${vm.vmid}">Try again</button>`
+        : '<p class="progress-step"><span class="spinner" aria-hidden="true"></span>Loading server details…</p>'}</div>
+    </div>`;
 }
 
 const crumbs = () => `
@@ -310,6 +367,7 @@ function renderPending(vm) {
 
 function renderDetail() {
   const vm = state.detail;
+  if (state.view !== 'server' || vm?.vmid !== state.selected) return;
   const busy = state.busy.has(vm.vmid);
   const running = vm.status === 'running';
   const st = busy ? 'busy' : running ? 'running' : 'stopped';
@@ -323,6 +381,7 @@ function renderDetail() {
   if (state.account.tailscale && vm.type !== 'lxc') tabs.push(['remote', 'Remote access', 'link']);
   if (state.account.backups) tabs.push(['backups', 'Backups', 'archive']);
   if (vm.osFamily === 'windows') tabs.push(['updates', 'Updates', 'download']);
+  tabs.push(['settings', 'Settings', 'gear']);
 
   $('#detail').innerHTML = `
     <div class="page">
@@ -341,6 +400,7 @@ function renderDetail() {
         </div>
       </header>
       ${expiryBanner(vm)}
+      ${running ? '<div class="live" id="live" aria-label="Current usage"></div>' : ''}
 
       <div class="tabs" role="tablist">
         ${tabs.map(([id, label, ic]) => `
@@ -349,6 +409,7 @@ function renderDetail() {
       <section id="tab-body"></section>
     </div>`;
 
+  if (running) liveUsage($('#live'), vm.vmid, vm, loadDetail);
   renderTab();
 }
 
@@ -358,15 +419,21 @@ function renderTab() {
   if (state.tab === 'snapshots') renderSnapshots(body);
   if (state.tab === 'console') renderConsole(body);
   if (state.tab === 'remote') renderRemote(body);
+  if (state.tab === 'settings') renderSettings(body);
   if (state.tab === 'updates') renderUpdates(body);
   if (state.tab === 'backups') { state.browse = null; renderBackups(body); }
 }
 
+/** `ips` is undefined while loading, null when they can't be read. */
+function ipList(vm) {
+  if (vm.ips === undefined) return '<span class="muted">Looking up addresses…</span>';
+  if (vm.ips?.length) return vm.ips.map((ip) => `<div class="mono">${esc(ip)}</div>`).join('');
+  return vm.type === 'qemu' ? '<span class="muted">Install the QEMU guest agent to show addresses</span>'
+    : '<span class="muted">–</span>';
+}
+
 function renderOverview(body) {
   const vm = state.detail;
-  const ips = vm.ips?.length ? vm.ips.map((ip) => `<div class="mono">${esc(ip)}</div>`).join('')
-    : vm.type === 'qemu' ? '<span class="muted">Install the QEMU guest agent to show addresses</span>'
-    : '<span class="muted">–</span>';
 
   body.innerHTML = `
     <dl class="specs">
@@ -375,7 +442,7 @@ function renderOverview(body) {
       <div><dt>${specIcon('cpu')}CPU cores</dt><dd>${vm.cores ?? '–'}</dd></div>
       <div><dt>${specIcon('memory')}Memory</dt><dd>${vm.memoryMb ? bytes(vm.memoryMb * 1024 * 1024) : bytes(vm.maxmem)}</dd></div>
       <div><dt>${specIcon('disk')}Disk</dt><dd>${bytes(vm.maxdisk)}</dd></div>
-      <div class="wide"><dt>${specIcon('globe')}IP addresses</dt><dd>${ips}</dd></div>
+      <div class="wide"><dt>${specIcon('globe')}IP addresses</dt><dd id="ip-list">${ipList(vm)}</dd></div>
     </dl>
     ${vm.pendingSize ? `
       <div class="notice warn size-pending">
@@ -417,23 +484,10 @@ function renderOverview(body) {
   loadCharts();
 }
 
-async function loadCharts() {
+function loadCharts() {
   const vmid = state.selected;
-  try {
-    const points = await api(`/api/vms/${vmid}/rrd?timeframe=${state.timeframe}`);
-    if (vmid !== state.selected || state.tab !== 'overview') return;
-    const el = $('#charts');
-    if (!el) return;
-
-    const last = [...points].reverse().find((p) => p.cpu != null) ?? {};
-    const maxmem = last.maxmem || state.detail.maxmem || 1;
-
-    el.innerHTML = `
-      ${chart('CPU', pct(last.cpu), [points.map((p) => p.cpu)], 1)}
-      ${chart('Memory', `${bytes(last.mem)} of ${bytes(maxmem)}`, [points.map((p) => p.mem)], maxmem)}
-      ${chart('Network', `${bytes(last.netin)}/s in`, [points.map((p) => p.netin), points.map((p) => p.netout)], null,
-        ['Incoming', 'Outgoing'])}`;
-  } catch (err) { fail(err); }
+  const timeframe = state.timeframe;
+  usageCharts($('#charts'), () => api(`/api/vms/${vmid}/rrd?timeframe=${timeframe}`), state.detail.maxmem);
 }
 
 /** OS tile for an image choice: Windows, Linux, or a container. */
@@ -444,39 +498,6 @@ const imageIcon = (t) => {
 
 /** A small tinted icon tile in front of a fact (server page). */
 const specIcon = (name) => `<span class="spec-ico">${icon(name, { size: 18 })}</span>`;
-
-/** Minimal dependency-free SVG area/line chart. */
-function chart(title, current, series, fixedMax, legend) {
-  const W = 300, H = 90;
-  const all = series.flat().filter((v) => v != null);
-  const max = fixedMax ?? Math.max(1, ...all) * 1.1;
-  const colors = ['var(--chart-a)', 'var(--chart-b)'];
-  const gid = `g${Math.random().toString(36).slice(2, 8)}`;
-  const defs = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="var(--chart-a)" stop-opacity="0.24"/><stop offset="1" stop-color="var(--chart-a)" stop-opacity="0.02"/></linearGradient></defs>`;
-
-  const paths = series.map((values, i) => {
-    const n = values.length;
-    if (n < 2) return '';
-    let d = '';
-    values.forEach((v, j) => {
-      if (v == null) return;
-      const x = (j / (n - 1)) * W;
-      const y = H - Math.min(1, v / max) * (H - 4) - 2;
-      d += `${d ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
-    });
-    if (!d) return '';
-    const area = i === 0 ? `<path d="${d}L${W},${H}L0,${H}Z" fill="url(#${gid})"/>` : '';
-    return `${area}<path d="${d}" fill="none" stroke="${colors[i]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-  }).join('');
-
-  return `
-    <figure class="chart" style="margin:0">
-      <h3>${esc(title)} <span>${esc(current)}</span></h3>
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(title)} over time">${defs}${paths}</svg>
-      ${legend ? `<div class="legend">${legend.map((l, i) => `<span><i style="background:${colors[i]}"></i>${esc(l)}</span>`).join('')}</div>` : ''}
-    </figure>`;
-}
 
 async function renderSnapshots(body) {
   body.innerHTML = '<p class="muted">Loading snapshots…</p>';
@@ -517,6 +538,34 @@ async function renderSnapshots(body) {
           </span>
         </label>` : ''}
     </form>`;
+}
+
+function renderSettings(body) {
+  const vm = state.detail;
+  body.innerHTML = `
+    <div class="section-head"><h2>Server name</h2></div>
+    <p class="muted" style="max-width:60ch">The name shown in this panel and in its emails. It doesn't change the
+      server itself, such as its hostname. Leave it empty to go back to the original name.</p>
+    <form id="rename-form" class="snap-form">
+      <label>Name <input name="name" maxlength="80" autocomplete="off" value="${esc(vm.label ?? '')}" placeholder="${esc(vm.name)}"></label>
+      <button class="btn primary">Save name</button>
+    </form>`;
+}
+
+async function submitRename(form) {
+  const vmid = state.selected;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  try {
+    const r = await api(`/api/vms/${vmid}/name`, { method: 'PUT', body: { name: form.elements.name.value } });
+    toast(r.custom ? 'Name saved' : 'Original name restored');
+    await loadList();
+    if (state.selected !== vmid) return;
+    await loadDetail();
+  } catch (err) {
+    fail(err);
+    button.disabled = false;
+  }
 }
 
 function renderConsole(body) {
@@ -1858,6 +1907,11 @@ $('#detail').addEventListener('submit', (e) => {
     submitResize(e.target);
     return;
   }
+  if (e.target.id === 'rename-form') {
+    e.preventDefault();
+    submitRename(e.target);
+    return;
+  }
   if (e.target.id !== 'create-form') return;
   e.preventDefault();
   submitCreate(e.target);
@@ -1877,7 +1931,8 @@ function openAccount() {
           <p class="lede">Signed in as ${esc(state.me.email)}.</p>
         </div>
       </header>
-      <div id="security"></div>
+      <div id="password"></div>
+      <div id="security" class="account-section"></div>
       <div id="passkeys" class="account-section"></div>
       ${state.account.panelVersion ? `
         <section class="security-card about-panel">
@@ -1887,6 +1942,7 @@ function openAccount() {
           </div>
         </section>` : ''}
     </div>`;
+  renderPassword($('#password'), { email: state.me.email });
   renderSecurity($('#security'), { email: state.me.email });
   renderPasskeys($('#passkeys'));
 }
@@ -2020,9 +2076,30 @@ async function showInvitation(token) {
   };
 }
 
+// ---------- password reset link (#reset=<token>) -----------------------------
+function openPasswordReset(token) {
+  history.replaceState(null, '', location.pathname);
+  $('#app-view').hidden = true;
+  $('#login-view').hidden = false;
+  $('#login-form').hidden = true;
+  $('#login-2fa').hidden = false;
+  showPasswordReset($('#login-2fa'), {
+    token,
+    onDone: async (email) => {
+      await showLogin();
+      if (!email) return;
+      $('#login-form [name=email]').value = email;
+      $('#login-form [name=password]').focus();
+    },
+  });
+}
+
 const inviteToken = /^#invite=([A-Za-z0-9_-]{40,60})$/.exec(location.hash)?.[1];
+const resetToken = /^#reset=([A-Za-z0-9_-]{40,60})$/.exec(location.hash)?.[1];
 if (inviteToken) {
   showInvitation(inviteToken);
+} else if (resetToken) {
+  openPasswordReset(resetToken);
 } else {
   api('/api/auth/me').then(startApp).catch((err) => {
     if (!(err instanceof SignedOut)) showLogin();

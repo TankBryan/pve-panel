@@ -655,6 +655,9 @@ The panel creates and maintains the necessary customer SDN objects when provisio
 
 PVE Panel supports traditional username/password authentication with secure server-side controls and rate limiting. Password sign-in can be switched off per portal once SSO works.
 
+Customers change their own password under **Account**; this signs out every other session of the account.
+With email set up, customers who forgot their password get a one-time reset link from the sign-in page. Two-factor authentication still applies afterwards.
+
 ### Two-factor authentication
 
 TOTP-based two-factor authentication is built in.
@@ -1303,6 +1306,8 @@ Only these file names (`logo.*`, `os-windows.*`, `os-linux.*`) are served, with 
 | `GET` | `/api/vms` | List owned servers |
 | `GET` | `/api/vms/:vmid` | Server details and live status |
 | `POST` | `/api/vms/:vmid/power/:action` | Power operations |
+| `GET` | `/api/vms/:vmid/status` | Live CPU and memory |
+| `PUT` | `/api/vms/:vmid/name` | Rename a server in the panel only |
 | `GET` | `/api/vms/:vmid/rrd` | Usage metrics |
 | `GET/POST` | `/api/vms/:vmid/snapshots` | List or create snapshots |
 | `POST` | `/api/vms/:vmid/snapshots/:name/rollback` | Roll back snapshot |
@@ -1321,10 +1326,12 @@ Only these file names (`logo.*`, `os-windows.*`, `os-linux.*`) are served, with 
 | `POST` | `/api/vpn/devices` | Add VPN device |
 | `DELETE` | `/api/vpn/devices/:id` | Remove VPN device |
 | `GET/POST/DELETE` | `/api/vms/:vmid/tailscale` | Manage Tailscale |
+| `GET/POST` | `/api/account/password` | Change your own password |
 | `GET/POST` | `/api/account/2fa/...` | Manage 2FA |
 | `GET/POST/PATCH/DELETE` | `/api/account/passkeys/...` | Manage passkeys |
 | `POST` | `/api/auth/passkey/options`, `/api/auth/passkey/verify` | Sign in with a passkey |
 | `POST` | `/api/invite/check`, `/api/invite/accept` | Invitation link: check it, set the password |
+| `POST` | `/api/password/forgot`, `/api/password/reset/check`, `/api/password/reset` | Forgotten password: email a link, check it, set the password |
 
 The administrator API is available only through the administrator server and an authenticated admin session. `GET /healthz` reports liveness for Docker and monitoring.
 
