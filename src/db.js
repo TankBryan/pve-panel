@@ -321,6 +321,15 @@ db.exec(`
   );
 `);
 
+// Notes and instructions the administrator writes per server (Markdown), shown
+// read-only to the customer. They are written for one customer, so a change of
+// owner (admin interface, CLI) removes them.
+addColumn('vms', 'note', 'TEXT');
+db.exec(`
+  CREATE TRIGGER IF NOT EXISTS vms_note_on_owner AFTER UPDATE OF user_id ON vms WHEN NEW.user_id IS NOT OLD.user_id
+  BEGIN UPDATE vms SET note = NULL WHERE vmid = NEW.vmid; END;
+`);
+
 // Background jobs don't survive a restart; don't leave servers stuck forever.
 db.exec(`
   UPDATE vms SET state = 'failed', error = 'Setup was interrupted because the panel restarted'

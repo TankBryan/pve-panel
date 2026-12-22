@@ -133,3 +133,31 @@ test('a server is renamed from its Settings tab', async ({ page }) => {
   await expect(page.locator('#detail h1')).toHaveText('My <b>new</b> name');
   await expect(page.locator('.unit[data-vmid="102"] .unit-name')).toHaveText('My <b>new</b> name');
 });
+
+test('the admin writes a note that the customer sees, formatted', async ({ page, browser }) => {
+  const adminPage = await (await browser.newContext()).newPage();
+  await adminPage.goto(process.env.E2E_ADMIN_URL);
+  await adminPage.locator('#login-form [name=email]').fill('admin@example.com');
+  await adminPage.locator('#login-form [name=password]').fill('correct-horse-battery');
+  await adminPage.locator('#login-form button[type=submit]').click();
+  const button = adminPage.locator('tr[data-vmid="102"] [data-server-action="note"]');
+  await button.click();
+  await adminPage.locator('#note-form textarea').fill(
+    '# Access\n\nUse **SSH**, __not__ the *console*.\n\n- port 2222\n- user `ops`\n\n<b>raw</b>');
+  await expect(adminPage.locator('#nt-preview strong')).toHaveText('SSH');
+  if (process.env.NOTE_SHOTS) await adminPage.screenshot({ path: `${process.env.NOTE_SHOTS}/admin.png` });
+  await adminPage.locator('#note-form button[value=ok]').click();
+  await expect(adminPage.locator('#note-dialog')).toBeHidden();
+  await expect(button).toHaveClass(/has-note/);
+  await adminPage.context().close();
+
+  await signIn(page);
+  await page.locator('.unit[data-vmid="102"]').click();
+  await page.locator('[data-tab="notes"]').click();
+  const note = page.locator('.server-note');
+  await expect(note.locator('.md-h1')).toHaveText('Access');
+  await expect(note.locator('u')).toHaveText('not');
+  await expect(note.locator('li')).toHaveCount(2);
+  await expect(note).toContainText('<b>raw</b>');
+  if (process.env.NOTE_SHOTS) await page.screenshot({ path: `${process.env.NOTE_SHOTS}/customer.png` });
+});

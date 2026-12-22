@@ -3,6 +3,7 @@ import {
   bytes, pct, duration, SignedOut, setUnauthorizedHandler,
 } from '/shared/ui.js';
 import { icon, osIcon, brandMark, applyBrand } from '/shared/icons.js';
+import { renderMarkdown } from '/shared/markdown.js';
 import { netMap } from '/netmap.js';
 import { liveUsage } from '/metrics.js';
 import { usageCharts } from '/charts.js';
@@ -382,6 +383,8 @@ function renderDetail() {
   if (state.account.backups) tabs.push(['backups', 'Backups', 'archive']);
   if (vm.osFamily === 'windows') tabs.push(['updates', 'Updates', 'download']);
   tabs.push(['settings', 'Settings', 'gear']);
+  if (vm.note) tabs.splice(1, 0, ['notes', 'Notes', 'note']);
+  else if (state.tab === 'notes') state.tab = 'overview';
 
   $('#detail').innerHTML = `
     <div class="page">
@@ -416,12 +419,20 @@ function renderDetail() {
 function renderTab() {
   const body = $('#tab-body');
   if (state.tab === 'overview') renderOverview(body);
+  if (state.tab === 'notes') renderNotes(body);
   if (state.tab === 'snapshots') renderSnapshots(body);
   if (state.tab === 'console') renderConsole(body);
   if (state.tab === 'remote') renderRemote(body);
   if (state.tab === 'settings') renderSettings(body);
   if (state.tab === 'updates') renderUpdates(body);
   if (state.tab === 'backups') { state.browse = null; renderBackups(body); }
+}
+
+/** Written by the administrator; there is nothing to edit here. */
+function renderNotes(body) {
+  body.innerHTML = `
+    <div class="section-head"><h2>Notes from your administrator</h2></div>
+    <section class="server-note markdown">${renderMarkdown(state.detail.note)}</section>`;
 }
 
 /** `ips` is undefined while loading, null when they can't be read. */

@@ -111,6 +111,25 @@
       </div>
     </form>
   </dialog>
+  <dialog id="note-dialog">
+    <form method="dialog" id="note-form" class="limits-form">
+      <h2 id="nt-title" class="h2"></h2>
+      <p id="nt-who" class="muted"></p>
+      <label>Note
+        <textarea name="note" rows="9" maxlength="5000"></textarea>
+        <span class="muted small"># Title, ## Subtitle, ### Heading, **bold**, *italic*, __underline__, "- " or "1. " lists.
+          Leave empty to remove the note.</span>
+      </label>
+      <div>
+        <p class="small-head">Preview</p>
+        <div id="nt-preview" class="markdown note-preview"></div>
+      </div>
+      <div class="row end">
+        <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+        <button value="ok" class="btn primary">Save note</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="expiry-dialog">
     <form method="dialog" id="expiry-form" class="limits-form">
       <h2 id="ex-title" class="h2"></h2>

@@ -9,6 +9,14 @@ Deleting stops the server if needed and removes it with its disks and snapshots
 (type the server ID to confirm). Unassigned servers, templates and the VPN gateway
 can't be controlled or deleted from the panel.
 
+**Notes for the customer:** the note button on an assigned server opens an editor
+with a preview. The customer reads the note in the **Notes** tab of that server and
+cannot change it. Supported: `#`, `##`, `###` headings, `**bold**`, `*italic*`,
+`__underline__` (not bold, unlike standard Markdown), and bulleted or numbered
+lists, which can be nested. Links, code and HTML are shown as typed. A note is
+removed when the server is unassigned or given to another customer. Every customer
+who owns the server can read it, so don't put other people's secrets in it.
+
 **Deleting a customer** removes everything that belongs to them, in the
 background: their servers are stopped and deleted, their VPN devices removed from
 the gateway, their private VNet and subnet deleted from Proxmox (SDN applied),

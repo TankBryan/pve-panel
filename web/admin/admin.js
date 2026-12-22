@@ -1,4 +1,5 @@
 import { icon } from '/shared/icons.js';
+import { renderMarkdown } from '/shared/markdown.js';
 import { renderSecurity } from '/shared/twofa.js';
 import { renderPasskeys } from '/shared/passkeys.js';
 import { applyScheme } from '/shared/icons.js';
@@ -29,6 +30,8 @@ const ACTION_LABELS = {
   admin_revoke: 'Removed admin rights',
   admin_vm_assign: 'Assigned server',
   admin_vm_unassign: 'Unassigned server',
+  admin_vm_note_saved: 'Saved a server note',
+  admin_vm_note_removed: 'Removed a server note',
   admin_vm_rename: 'Renamed server',
   vm_rename: 'Renamed server',
   admin_login: 'Signed in to administration',
@@ -233,6 +236,7 @@ export function createAdmin({ root, api, toast, fail, confirmAction, promptText,
       ${b('shutdown', 'power', 'Shut down', idle && on && v.state === 'ready')}
       ${b('reboot', 'restart', 'Restart', idle && on && v.state === 'ready')}
       ${b('stop', 'stop', 'Force stop', idle && on && v.state === 'ready')}
+      ${b('note', 'note', v.note ? 'Edit note' : 'Add note', true, v.note ? 'has-note' : '')}
       ${b('expiry', 'clock', 'Expiry', true)}
       ${b('delete', 'trash', 'Delete server', idle, 'danger')}
     </span>`;
@@ -265,6 +269,7 @@ export function createAdmin({ root, api, toast, fail, confirmAction, promptText,
   };
 
   async function serverAction(vm, action) {
+    if (action === 'note') { editServerNote(vm); return; }
     if (action === 'expiry') { editServerExpiry(vm); return; }
     if (action === 'delete') {
       const answer = await promptText(`Type ${vm.vmid} to delete “${vm.name}” of ${vm.owner}`, {
@@ -354,7 +359,7 @@ export function createAdmin({ root, api, toast, fail, confirmAction, promptText,
     try {
       if (!userId) {
         await api(`/api/admin/vms/${vmid}`, { method: 'DELETE' });
-        Object.assign(vm, { userId: null, owner: null, label: null });
+        Object.assign(vm, { userId: null, owner: null, label: null, note: null });
         toast(`Server ${vmid} unassigned`);
         if (vm.status === 'missing') st.vms = st.vms.filter((v) => v !== vm);
       } else {
@@ -364,6 +369,7 @@ export function createAdmin({ root, api, toast, fail, confirmAction, promptText,
         });
         const ownerChanged = vm.userId !== userId;
         Object.assign(vm, { userId, owner: res.owner, label: res.label });
+        if (ownerChanged) vm.note = null; // the server removes it with the owner
         toast(ownerChanged ? `Server ${vmid} assigned to ${res.owner}` : 'Name saved');
       }
     } catch (err) {
@@ -935,6 +941,36 @@ export function createAdmin({ root, api, toast, fail, confirmAction, promptText,
   }
 
   /** Set, extend or remove a server's expiry. */
+  async function editServerNote(vm) {
+    const dialog = document.getElementById('note-dialog');
+    const form = document.getElementById('note-form');
+    const preview = document.getElementById('nt-preview');
+    const draw = () => {
+      preview.innerHTML = renderMarkdown(form.note.value) || '<p class="muted">Nothing to show.</p>';
+    };
+    document.getElementById('nt-title').textContent = `Note for ${vm.label || vm.name} (${vm.vmid})`;
+    document.getElementById('nt-who').textContent = `${vm.owner} sees this on the server page and cannot change it.`;
+    form.note.value = vm.note ?? '';
+    form.note.oninput = draw;
+    draw();
+    // Stays open until saved, so a failed request doesn't lose the text.
+    form.onsubmit = async (ev) => {
+      if (ev.submitter?.value !== 'ok') return;
+      ev.preventDefault();
+      ev.submitter.disabled = true;
+      try {
+        const r = await api(`/api/admin/vms/${vm.vmid}/note`, { method: 'PUT', body: { note: form.note.value } });
+        const current = st.vms.find((x) => x.vmid === vm.vmid) ?? vm;
+        current.note = r.note;
+        dialog.close();
+        toast(r.note ? 'Note saved' : 'Note removed');
+        if (st.tab === 'servers') renderServerRows();
+      } catch (err) { fail(err); }
+      ev.submitter.disabled = false;
+    };
+    dialog.showModal();
+  }
+
   async function editServerExpiry(vm) {
     const dialog = document.getElementById('expiry-dialog');
     const form = document.getElementById('expiry-form');

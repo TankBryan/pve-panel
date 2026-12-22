@@ -24,6 +24,7 @@ state, and VPN access. Below it, the server list with live CPU and memory use.
 - **Snapshots:** create (optionally including RAM), roll back, delete — up to the
   configured maximum
 - **Settings:** rename the server in the panel (Proxmox and the hostname are not changed)
+- **Notes:** instructions the administrator wrote for this server, read-only (the tab appears when there is a note)
 - **Console:** a browser console through the panel; sessions are single-use and short-lived
 - **Remote access:** connect the server to the customer's own Tailscale account
   ([Tailscale](../networking/tailscale.md))
