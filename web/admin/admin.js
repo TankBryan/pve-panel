@@ -1022,8 +1022,8 @@ export function createAdmin({ root, api, toast, fail, confirmAction, promptText,
             ${ap.schemes.map((sc) => `
               <button type="button" class="scheme-tile" role="radio" data-scheme-pick="${esc(sc.id)}"
                       aria-checked="${sc.id === ap.scheme}">
-                <span class="scheme-preview" aria-hidden="true">
-                  <span class="sp-side" style="background:${esc(sc.side)}"><i></i><i></i><i></i></span>
+                <span class="scheme-preview" aria-hidden="true" style="background:${esc(sc.canvas)}">
+                  <span class="sp-side"><i></i><i></i><i></i></span>
                   <span class="sp-main"><span class="sp-line"></span><span class="sp-line short"></span>
                     <span class="sp-btn" style="background:${esc(sc.accent)}"></span></span>
                 </span>

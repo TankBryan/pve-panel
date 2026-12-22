@@ -1,79 +1,114 @@
 /* =========================================================================
-   Design tokens
-   Fog background, white surfaces, slate ink (text + sidebar), one signal
-   blue for actions, and status colours that mean the same thing everywhere.
+   Design tokens — "paper" design (v1.17), after getdesign.md's Basecamp
+   analysis (DESIGN.md at the repository root): white sheets on a faintly
+   tinted paper canvas, one ink, one action colour per scheme, a yellow
+   marker, and depth from a hairline ring plus a soft shadow ramp.
    ========================================================================= */
-:root {
-  --bg: #eef2f6;
-  --surface: #ffffff;
-  --surface-2: #f6f8fb;
-  --ink: #172230;
-  --muted: #5a6878;
-  --line: #d9e0e8;
-  --signal: #3558e6;
-  --signal-ink: #ffffff;
-  --run: #1f9d6b;
-  --warn: #e09b2d;
-  --danger: #d14343;
+@font-face {
+  font-family: "Inter Variable"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("/shared/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter Variable"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url("/shared/fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono Variable"; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url("/shared/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
-  --side: #172230;
-  --side-ink: #e6ecf3;
-  --side-muted: #93a2b5;
-  --side-hover: rgb(255 255 255 / 0.07);
-  --side-active: rgb(255 255 255 / 0.11);
+:root {
+  --bg: #f5faf6;          /* paper canvas (each scheme has its own tint) */
+  --surface: #ffffff;     /* sheets: cards, panels, dialogs */
+  --surface-2: #f4f5f5;   /* tinted sheet: ink at 5% over white */
+  --ink: #29353c;         /* every heading and sentence; never pure black */
+  --muted: #5f686d;       /* secondary lines (DESIGN.md's #6d767b, darkened for 4.5:1 on every paper) */
+  --line: #eaebec;        /* hairline: the only drawn divider */
+  --field: #cdd2d5;       /* input outlines */
+  --signal: #1f6fc8;      /* the one action colour (Basecamp blue, darkened for 4.5:1 on paper) */
+  --signal-ink: #ffffff;
+  --marker: #ffdc74;      /* yellow marker highlight */
+  --run: #19874d;
+  --warn: #e09b2d;
+  --danger: #c4472f;
+
+  /* the sidebar and top bar sit on the paper itself */
+  --side: var(--bg);
+  --side-ink: var(--ink);
+  --side-muted: var(--muted);
+  --side-hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --side-active: var(--surface);
 
   /* aliases used by older markup and the console page */
-  --signal-soft: #7c94ff;      /* accent on dark backgrounds (sign-in graphic) */
+  --signal-soft: var(--signal);
   --accent: var(--signal);
   --accent-ink: var(--signal-ink);
-  --idle: #9aa6b2;
+  --idle: #a1a8ac;
   --chart-a: var(--signal);
   --chart-b: var(--run);
 
-  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --r-sm: 10px;    /* controls */
-  --r-md: 14px;    /* inner boxes, notices */
-  --r-lg: 18px;    /* cards */
-  --r-xl: 24px;    /* large panels (network map) */
+  /* radius follows type size: about 0.75em of the text inside */
+  --r-xs: 3px;     /* tags and flags */
+  --r-sm: 6px;     /* buttons */
+  --r-md: 8px;     /* fields, inner boxes */
+  --r-lg: 11px;    /* sheets */
+  --r-xl: 13px;    /* large sheets, dialogs */
 
-  /* Depth: soft, ink-tinted, layered shadows instead of hard boxes */
-  --shadow-1: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.04);
-  --shadow-2: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 24px -6px rgb(16 24 40 / 0.12);
-  --shadow-pop: 0 24px 60px -12px rgb(16 24 40 / 0.30);
-  --edge: color-mix(in srgb, var(--line) 78%, var(--surface));  /* card borders, softer than lines */
-  --tint: color-mix(in srgb, var(--signal) 10%, var(--surface));
-  --tint-ink: color-mix(in srgb, var(--signal) 78%, var(--ink));
+  /* Depth: a 1px ring plus five stacked shadows with growing blur and negative
+     spread (a soft pool under the sheet, no visible edge). Only the alpha
+     changes between levels. */
+  --ring: 0 0 0 1px rgb(0 0 0 / 0.06);
+  --ring-2: 0 0 0 1px rgb(0 0 0 / 0.11);
+  --ramp: 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.04), 0 6px 6px -3px rgb(0 0 0 / 0.04),
+          0 12px 12px -6px rgb(0 0 0 / 0.04), 0 24px 24px -12px rgb(0 0 0 / 0.04);
+  --ramp-3: 0 1px 1px -0.5px rgb(0 0 0 / 0.1), 0 3px 3px -1.5px rgb(0 0 0 / 0.1), 0 6px 6px -3px rgb(0 0 0 / 0.1),
+            0 12px 12px -6px rgb(0 0 0 / 0.1), 0 24px 24px -12px rgb(0 0 0 / 0.1);
+  --shadow-1: var(--ring), var(--ramp);
+  --shadow-2: var(--ring-2), var(--ramp);
+  --shadow-pop: var(--ramp-3), 0 32px 64px -24px rgb(0 0 0 / 0.18);
+  --edge: var(--line);
+  --tint: color-mix(in srgb, var(--signal) 7.5%, var(--surface));     /* selected sheet */
+  --flag: color-mix(in srgb, var(--signal) 12.5%, var(--surface));    /* quiet flag */
+  --tint-ink: color-mix(in srgb, var(--signal) 82%, var(--ink));
 
   color-scheme: light dark;
 }
 
+/* Dark mode: the canvas drops to the deepest ink, sheets lift one step, the
+   marker turns purple. Every scheme shares it; only the action colour differs. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1720;
-    --surface: #16212d;
-    --surface-2: #1b2836;
-    --ink: #e4eaf1;
-    --muted: #93a2b5;
-    --line: #2a3848;
-    --signal: #7c94ff;
-    --signal-ink: #0f1720;
+    --bg: #0b151b;
+    --surface: #1b2930;
+    --surface-2: #131f25;
+    --ink: #e1e5e8;
+    --muted: #9aa5ab;
+    --line: #2a383f;
+    --field: #3d4c54;
+    --signal: #6aa8ee;
+    --signal-ink: #0b151b;
+    --marker: #5d4186;
     --run: #3ccb8c;
     --warn: #f0b04d;
     --danger: #f07171;
-    --side: #0b121a;
-    --idle: #5d6d7d;
-  }
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 3px rgb(0 0 0 / 0.35);
-    --shadow-2: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 28px -8px rgb(0 0 0 / 0.55);
-    --shadow-pop: 0 24px 60px -12px rgb(0 0 0 / 0.7);
-    --edge: color-mix(in srgb, var(--line) 85%, var(--surface));
-    --tint: color-mix(in srgb, var(--signal) 14%, var(--surface));
-    --tint-ink: color-mix(in srgb, var(--signal) 70%, var(--ink));
+    --idle: #5d6d75;
+    --side-hover: rgb(255 255 255 / 0.06);
+    --ring: 0 0 0 1px rgb(255 255 255 / 0.07);
+    --ring-2: 0 0 0 1px rgb(255 255 255 / 0.12);
+    --ramp: 0 1px 1px -0.5px rgb(0 0 0 / 0.25), 0 3px 3px -1.5px rgb(0 0 0 / 0.25), 0 6px 6px -3px rgb(0 0 0 / 0.25),
+            0 12px 12px -6px rgb(0 0 0 / 0.25), 0 24px 24px -12px rgb(0 0 0 / 0.25);
+    --ramp-3: 0 1px 1px -0.5px rgb(0 0 0 / 0.4), 0 3px 3px -1.5px rgb(0 0 0 / 0.4), 0 6px 6px -3px rgb(0 0 0 / 0.4),
+              0 12px 12px -6px rgb(0 0 0 / 0.4), 0 24px 24px -12px rgb(0 0 0 / 0.4);
+    --shadow-pop: var(--ring), var(--ramp-3), 0 32px 64px -24px rgb(0 0 0 / 0.6);
+    --tint: color-mix(in srgb, var(--signal) 12%, var(--surface));
+    --flag: color-mix(in srgb, var(--signal) 18%, var(--surface));
+    --tint-ink: color-mix(in srgb, var(--signal) 80%, var(--ink));
   }
 }
 
@@ -456,7 +491,7 @@ img.brand-logo { width: auto; max-width: 180px; object-fit: contain; }
 .live-tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 18px; }
 .live-tile p { margin: 0; }
 .live-label { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
-.live-value { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 6px !important; }
+.live-value { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; margin-bottom: 6px !important; }
 .live-tile[data-live="mem"] .meter > i { background: var(--run); }
 .live-detail { font-size: 13px; margin-top: 6px !important; min-height: 1lh; }
 .live.stale .live-tile { opacity: 0.55; }
@@ -777,144 +812,230 @@ dialog#twofa-admin { max-width: min(540px, calc(100vw - 32px)); }
 .about a { color: var(--signal); }
 
 /* =========================================================================
-   Refresh: depth, icon tiles, segmented tabs (v1.15)
-   Everything is derived from the scheme tokens above, so all color schemes
-   (light and dark) follow. Kept before "Small screens" so mobile rules win.
+   Paper layer (v1.17): sheets on paper, rings instead of borders, one action
+   colour, underlined links, weight instead of size for emphasis.
+   Everything is derived from the tokens above, so all schemes (light and
+   dark) follow. Kept before "Small screens" so mobile rules win.
    ========================================================================= */
-body { font-feature-settings: "ss01", "cv11"; }
-h1, h2, h3 { letter-spacing: -0.015em; }
+body { font: 400 15px/1.5 var(--sans); letter-spacing: -0.011em; font-feature-settings: normal; }
+h1, h2, h3, h4, strong, b, th { font-weight: 600; }
+h1, h2, h3 { letter-spacing: -0.022em; }
+::selection { background: var(--marker); color: var(--ink); }
+a { color: var(--signal); text-decoration-thickness: max(1px, 0.07em); text-underline-offset: 0.16em; }
+a:hover { text-decoration-thickness: max(2px, 0.1em); }
+.linklike { text-decoration-thickness: max(1px, 0.07em); text-underline-offset: 0.16em; }
+a.btn { text-decoration: none; }
+.mono, code, kbd { letter-spacing: 0; }
+
+/* The marker: a hard-edged highlighter stroke, never a rounded chip */
+mark, .marker {
+  background: var(--marker); color: var(--ink); font-weight: 600;
+  padding: 0 0.08em; border-radius: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
 
 /* Controls */
-.btn { min-height: 40px; padding: 9px 15px; border-color: var(--edge); box-shadow: var(--shadow-1); }
-.btn:hover:not(:disabled) { background: var(--surface-2); }
-.btn:active:not(:disabled) { transform: translateY(1px); }
-.btn.primary {
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--signal) 40%, transparent),
-              0 6px 16px -6px color-mix(in srgb, var(--signal) 60%, transparent);
+.btn {
+  min-height: 38px; padding: 9px 14px; gap: 8px;
+  font: 500 14.5px/1 var(--sans); letter-spacing: -0.011em;
+  border-color: transparent; border-radius: var(--r-sm);
+  background: var(--surface); box-shadow: var(--shadow-1);
+  transition: background-color .15s, box-shadow .15s, color .15s;
 }
-.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--signal) 88%, var(--ink)); }
-.btn.ghost, .btn.ghost:hover:not(:disabled) { box-shadow: none; }
+.btn:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--ink) 3%, var(--surface)); box-shadow: var(--shadow-2); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn.primary { background: var(--signal); border-color: transparent; color: var(--signal-ink); box-shadow: var(--ramp-3); }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--signal) 88%, var(--ink)); box-shadow: var(--ramp-3); }
+.btn.primary:disabled, .btn.danger:disabled { background: var(--surface-2); color: var(--muted); border-color: transparent; box-shadow: none; }
+.btn.danger:hover:not(:disabled) { border-color: transparent; background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
+.btn.ghost { box-shadow: none; }
+.btn.ghost:hover:not(:disabled) { background: var(--side-hover); box-shadow: none; }
+.btn.wide { padding: 12px 14px; }
 .btn .icon { opacity: 0.9; }
-input, textarea, select { border-color: var(--edge); min-height: 42px; }
+.icon-btn { border-radius: var(--r-sm); }
+.icon-btn:hover:not(:disabled) { background: var(--side-hover); }
+.link-btn { font-weight: 500; }
+
+input, textarea, select {
+  min-height: 40px; border-color: var(--field); border-radius: var(--r-md); background: var(--surface);
+}
 textarea { min-height: 0; }
 input:hover:not(:focus):not(:disabled), select:hover:not(:focus):not(:disabled), textarea:hover:not(:focus) {
-  border-color: color-mix(in srgb, var(--ink) 22%, var(--line));
+  border-color: color-mix(in srgb, var(--ink) 35%, var(--field));
 }
 input[type="checkbox"], input[type="radio"] { min-height: 0; accent-color: var(--signal); }
-input:focus, textarea:focus, select:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 16%, transparent); }
+input:focus, textarea:focus, select:focus { border-color: var(--signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 18%, transparent); }
+label { font-weight: 600; }
 
-/* Power buttons: the icon says what the action does */
-.power .btn:not(:disabled)[data-power="shutdown"] .icon,
-.power .btn:not(:disabled)[data-power="reboot"] .icon { color: var(--tint-ink); }
+/* Power buttons: neutral icons; the danger action keeps its colour */
 .power .btn.danger:not(:disabled) .icon { color: var(--danger); }
 
-/* Status */
-.pill { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
-.pill-running::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--run) 25%, transparent); }
+/* Status: printed tags with a status dot (the dot is the only round thing) */
+.pill { border-radius: var(--r-xs); font-weight: 500; padding: 3px 8px 3px 7px; box-shadow: none; }
+.pill-running::before { box-shadow: none; }
+.led.running { box-shadow: none; }
+.tag { border: 0; border-radius: var(--r-xs); background: var(--surface-2); padding: 1px 7px; font-weight: 500; }
+.tag.warn { border: 0; }
+.count { border-radius: var(--r-xs); font-weight: 600; background: var(--side-hover); }
+.tab-count { border-radius: var(--r-xs); }
+.meter { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.meter > i, .load:nth-child(2) .meter > i { border-radius: 99px; background: color-mix(in srgb, var(--ink) 62%, var(--surface)); }
 
-/* Cards: one family, three sizes */
-.specs, .chart, .rows, .table-wrap, .snap-list, .security-card, .check-list, .schedule-form {
-  border-color: var(--edge); box-shadow: var(--shadow-1);
+/* Sheets: one family. White on the paper, edged by the ring, no drawn border */
+.specs, .chart, .rows, .table-wrap, .snap-list, .security-card, .check-list, .schedule-form,
+.create-form fieldset, .map-card, .login-box, .choice, .scheme-tile, .live-tile {
+  border-color: transparent; box-shadow: var(--shadow-1); border-radius: var(--r-lg);
 }
-.map-card { border-radius: var(--r-xl); border-color: var(--edge); box-shadow: var(--shadow-2); }
-.specs { background: var(--edge); }
+.map-card { border-radius: var(--r-xl); }
+.specs { background: var(--line); }
+.rows li + li, .snap-list li + li { border-top-color: var(--line); }
+/* The legend sits inside the sheet (there is no border for it to break) */
+.create-form legend { float: left; width: 100%; padding: 0; margin: 0 0 2px; font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
+.empty h2, .new-device h2, .danger-zone h2 { font-weight: 600; }
 
-/* Facts with an icon tile */
-.specs > div { position: relative; padding: 16px 18px 16px 66px; min-height: 76px; }
-.specs dt { display: block; }
+/* Facts with a quiet icon tile (no colour: the action colour is for actions) */
+.specs > div { position: relative; padding: 16px 18px 16px 64px; min-height: 76px; }
+.specs dt { display: block; font-weight: 500; }
 .spec-ico {
   position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
-  width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
-  background: var(--tint); color: var(--tint-ink);
+  width: 34px; height: 34px; border-radius: var(--r-md); display: grid; place-items: center;
+  background: var(--surface-2); color: color-mix(in srgb, var(--ink) 80%, var(--surface));
 }
-.specs dd { font-size: 16px; }
+.specs dd { font-size: 15.5px; font-weight: 600; }
 .specs .wide .spec-ico { top: 18px; transform: none; }
 
 /* Section headings with a small icon */
-.head-icon { display: inline-block; vertical-align: -3px; margin-right: 9px; color: var(--tint-ink); }
+.head-icon { display: inline-block; vertical-align: -3px; margin-right: 9px; color: var(--muted); }
 .title-ico {
-  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
-  background: var(--tint); color: var(--tint-ink); flex: none;
+  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-md);
+  background: var(--surface-2); color: color-mix(in srgb, var(--ink) 80%, var(--surface)); flex: none;
 }
+.page-head h1, .detail-head h1, .admin h1, .server-title h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.028em; }
+.h2, .section-head h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+.page > .h2, .page .h2 { margin-top: 36px; }
+.section-head { flex-wrap: wrap; }
+.section-head h2 { white-space: nowrap; display: flex; align-items: center; }
+.lede { font-size: 16px; }
 
-/* Tabs: a segmented control instead of an underline */
+/* Tabs: plain words on the paper, the selected one underlined in the action colour */
 .tabs {
-  box-shadow: none; display: flex; width: fit-content; max-width: 100%;
-  gap: 2px; padding: 4px; border-radius: 14px;
-  background: color-mix(in srgb, var(--line) 55%, transparent);
-  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  display: flex; width: auto; max-width: 100%; gap: 2px; padding: 0;
+  background: none; border: 0; border-radius: 0; box-shadow: inset 0 -1px 0 var(--line);
 }
 .tab {
-  border-bottom: 0; border-radius: 10px; padding: 8px 14px; gap: 8px; color: var(--muted);
-  transition: background-color .15s, color .15s, box-shadow .15s;
+  border-radius: 0; border-bottom: 2px solid transparent; padding: 10px 12px; gap: 8px;
+  color: var(--muted); font-weight: 500; transition: color .15s, border-color .15s;
 }
-.tab .icon { opacity: 0.8; }
-.tab:hover { color: var(--ink); background: color-mix(in srgb, var(--surface) 55%, transparent); }
-.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
-.tab[aria-selected="true"] .icon { color: var(--signal); opacity: 1; }
-.segmented { border-radius: 12px; padding: 4px; }
-.segmented button { border-radius: 8px; }
-.segmented button[aria-pressed="true"] { box-shadow: var(--shadow-1); }
+.tab .icon { opacity: 0.85; }
+.tab:hover { color: var(--ink); background: none; }
+.tab[aria-selected="true"] { color: var(--ink); background: none; box-shadow: none; border-bottom-color: var(--signal); }
+.tab[aria-selected="true"] .icon { color: var(--ink); opacity: 1; }
+.segmented { border-radius: var(--r-md); padding: 3px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.segmented button { border-radius: var(--r-sm); font-weight: 500; white-space: nowrap; }
+.segmented button[aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow-1); }
 
-/* Sidebar: icon chips, a lit active item */
+/* Sidebar: on the paper; the current item is a white sheet with an action-colour bar */
+.shell { background: var(--bg); }
 .sidebar { padding: 22px 14px 16px; }
-.nav { gap: 3px; }
-.nav-item { padding: 6px 8px; border-radius: 12px; font-weight: 500; }
-.nav-item .icon {
-  box-sizing: content-box; padding: 7px; border-radius: 9px;
-  background: var(--side-hover); color: var(--side-ink);
+.nav { gap: 2px; }
+.nav-item { position: relative; padding: 8px 10px; border-radius: var(--r-sm); font-weight: 500; color: var(--muted); }
+.nav-item .icon { padding: 0; background: none; color: currentColor; }
+.nav-item:hover { background: var(--side-hover); color: var(--ink); }
+.nav-item:hover .icon { background: none; }
+.nav-item[aria-current="true"], .unit[aria-current="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
+.nav-item[aria-current="true"] .icon { background: none; color: var(--ink); }
+.nav-item[aria-current="true"]::before, .unit[aria-current="true"]::before {
+  content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 2px 2px 0; background: var(--signal);
 }
-.nav-item:hover .icon { background: var(--side-active); }
-.nav-item[aria-current="true"] { background: var(--side-active); }
-.nav-item[aria-current="true"] .icon { background: var(--signal); color: var(--signal-ink); }
-.unit { border-radius: 12px; padding: 7px 8px; }
-.unit-glyph { border-radius: 10px; }
-.unit[aria-current="true"] .unit-glyph { background: color-mix(in srgb, var(--signal) 40%, var(--side-active)); }
-.count { font-weight: 600; }
+.unit { position: relative; border-radius: var(--r-sm); padding: 7px 8px; }
+.unit-glyph { border-radius: var(--r-md); background: var(--surface-2); color: var(--ink); box-shadow: var(--ring); }
+.unit-glyph .led { border-color: var(--bg); }
+.unit[aria-current="true"] .unit-glyph { background: var(--surface-2); }
+.unit[aria-current="true"] .unit-glyph .led { border-color: var(--surface); }
+.unit[aria-current="true"] .unit-meta, .unit:hover .unit-meta { color: var(--muted); }
+.side-label { font-weight: 600; }
+.side-foot { border-top-color: var(--line); }
+.version-badge { border-color: var(--line); border-radius: var(--r-xs); }
+.version-badge.has-update { color: color-mix(in srgb, var(--warn) 45%, var(--ink)); border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
+.version-badge.has-update::after { box-shadow: 0 0 0 2px var(--bg); }
 
 /* Page and server headers */
-.page-head h1, .detail-head h1, .admin h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.025em; }
-.server-title h1 { letter-spacing: -0.025em; }
-.os-tile { border-radius: 13px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent); }
-.os-tile.big { border-radius: 17px; }
+.os-tile, .os-windows, .os-linux { background: var(--surface-2); color: var(--ink); border-radius: var(--r-md); box-shadow: var(--ring); }
+.os-tile.big { border-radius: var(--r-lg); }
 
 /* Overview list */
 .server-row { padding: 14px 18px; transition: background-color .15s; }
-.server-row:hover { background: color-mix(in srgb, var(--signal) 5%, var(--surface)); }
-.meter { height: 6px; border-radius: 99px; }
-.meter > i { border-radius: 99px; }
+.server-row:hover { background: color-mix(in srgb, var(--ink) 3%, var(--surface)); }
+.row-name { font-weight: 600; }
+
+/* Network map: a sheet with a faint dot grid */
+.map-card { background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 12%, transparent) 1px, transparent 1.2px); }
+.netmap .hub-name, .netmap .vpn-name { font-weight: 600; }
 
 /* Charts */
 .chart { padding: 16px 18px 12px; }
-.chart h3 { font-size: 13.5px; color: var(--muted); font-weight: 600; }
-.chart h3 span { font-size: 15px; }
+.chart h3 { font-size: 13.5px; color: var(--muted); font-weight: 500; }
+.chart h3 span { font-size: 15px; font-weight: 600; }
 
 /* Danger zone: calm, still clearly different */
 .danger-zone {
   background: color-mix(in srgb, var(--danger) 3%, var(--surface));
-  border-color: color-mix(in srgb, var(--danger) 26%, var(--edge));
+  border-color: color-mix(in srgb, var(--danger) 26%, transparent);
 }
 
-/* Tables */
-.table th { background: transparent; font-weight: 600; padding: 12px 16px; }
+/* Tables: caption-weight headers, hairline rows */
+.table th { background: transparent; font-weight: 600; padding: 12px 16px; border-bottom-color: var(--line); }
+.table td { border-bottom-color: var(--line); }
 .table tbody tr { transition: background-color .12s; }
-.table tbody tr:hover td { background: color-mix(in srgb, var(--signal) 3.5%, var(--surface)); }
-.icon-btn.act { border-radius: 9px; }
+.table tbody tr:hover td { background: color-mix(in srgb, var(--ink) 2.5%, var(--surface)); }
+.icon-btn.act { border-radius: var(--r-sm); }
+.icon-btn.act:hover:not(:disabled) { border-color: transparent; background: var(--side-hover); }
 
-/* Notices and dialogs */
+/* Choices (templates, sizes): sheets; the chosen one is washed in the action colour */
+.choice { align-items: center; transition: box-shadow .15s, background-color .15s; }
+.choice:hover:not(:has(input:disabled)) { box-shadow: var(--shadow-2); }
+.choice:has(input:checked) { background: var(--tint); box-shadow: 0 0 0 1px color-mix(in srgb, var(--signal) 55%, transparent), var(--ramp); }
+.choice input { margin-top: 0; }
+.choice strong { font-weight: 600; }
+.choice-ico { width: 36px; height: 36px; border-radius: var(--r-md); }
+.choices { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 
-/* Admin */
-.topbar { box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset; }
+/* Inner boxes: tinted sheets, no outline */
+.cmd, .recovery-grid, .selectable, .conf { border-color: transparent; background: var(--surface-2); }
+.passkey-list li { border-color: var(--line); }
+.qr, .twofa-qr { border-color: var(--line); }
+
+/* Admin: the top bar is part of the paper */
+.topbar { background: var(--bg); color: var(--ink); box-shadow: inset 0 -1px 0 var(--line); }
+.topbar .muted, .topbar #account-email { color: var(--muted); }
+.topbar .btn.ghost { color: var(--ink); }
+.topbar .btn.ghost:hover:not(:disabled) { background: var(--side-hover); }
+.admin-badge { color: var(--tint-ink); background: var(--flag); border-radius: var(--r-xs); font-weight: 500; }
 .admin .tabs { margin-top: 20px; margin-bottom: 26px; }
-.security-card { border-radius: var(--r-lg); }
 .settings-card .twofa-title { gap: 12px; }
+.twofa-title, .setup-verdict, .check-group-title, .small-head, .scheme-name, .brand, .login-brand { font-weight: 600; }
+.about-version { font-weight: 600; }
 
-/* Sign-in: the form sits on a card */
-.login-panel { background: radial-gradient(1200px 600px at 100% 0%, var(--tint), transparent 60%), var(--bg); }
-.login-box {
-  width: min(420px, 100%); padding: 34px 32px; border-radius: var(--r-xl);
-  background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--shadow-2);
-}
+/* Appearance tiles: a sheet each, the chosen one ringed in the action colour */
+.scheme-tile { border-width: 2px; }
+.scheme-tile:hover { border-color: transparent; box-shadow: var(--shadow-2); }
+.scheme-tile[aria-checked="true"] { border-color: transparent; box-shadow: 0 0 0 2px var(--signal), var(--ramp); }
+.scheme-preview { border-color: #eaebec; border-radius: var(--r-sm); }
+.sp-main { background: #ffffff; margin: 6px 6px 6px 0; border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06); }
+.sp-side i { background: rgb(41 53 60 / 0.16); }
+.sp-line { background: #e1e5e8; }
+
+/* Sign-in: the picture and the claim on the paper, the form on a sheet */
+.login-art { background: var(--bg); color: var(--ink); }
+.login-claim { font-size: 25px; line-height: 1.3; font-weight: 600; letter-spacing: -0.025em; max-width: 30ch; }
+.lg-edges path { stroke: var(--muted); opacity: .45; }
+.lg-edges .lg-dash { stroke: var(--signal); opacity: .9; }
+.lg-node, .lg-vpn { fill: var(--surface); }
+.lg-node { stroke: color-mix(in srgb, var(--ink) 30%, var(--surface)); }
+.lg-node.run { stroke: var(--run); }
+.lg-vpn { stroke: var(--signal); }
+.login-panel { background: var(--bg); }
+.login-box { width: min(420px, 100%); padding: 36px 34px; border-radius: var(--r-xl); background: var(--surface); }
+.login-box h1 { font-weight: 600; letter-spacing: -0.028em; }
 
 /* =========================================================================
    Toasts & dialogs
@@ -941,20 +1062,14 @@ dialog p { margin: 0 0 20px; }
 #prompt input { font-family: var(--mono); margin-top: 6px; min-width: min(340px, 70vw); }
 #prompt-hint { margin: 8px 0 20px; font-size: 13px; }
 
-/* Refresh for dialogs and toasts (after their base rules above) */
-dialog { border-color: var(--edge); border-radius: var(--r-xl); box-shadow: var(--shadow-pop); padding: 26px; }
-dialog::backdrop { backdrop-filter: blur(4px); }
-.toast { border-radius: 12px; box-shadow: var(--shadow-pop); }
-.page > .h2, .page .h2 { margin-top: 36px; }
-.create-form fieldset { border-color: var(--edge); box-shadow: var(--shadow-1); }
-.choice { border-color: var(--edge); align-items: center; transition: border-color .15s, background-color .15s; }
-.choice:hover:not(:has(input:disabled)) { border-color: color-mix(in srgb, var(--signal) 45%, var(--line)); }
-.choice input { margin-top: 0; }
-.choice-ico { width: 36px; height: 36px; border-radius: 11px; }
-.choices { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+/* Paper layer for dialogs and toasts (after their base rules above) */
+dialog { border-color: transparent; border-radius: var(--r-xl); box-shadow: var(--shadow-pop); padding: 28px; }
+dialog::backdrop { background: color-mix(in srgb, #0b151b 42%, transparent); backdrop-filter: blur(3px); }
+.toast { background: var(--surface); color: var(--ink); border-radius: var(--r-lg); box-shadow: var(--shadow-pop); font-weight: 500; }
+.toast.error { background: var(--danger); color: #fff; }
+.toast.warn { background: var(--warn); color: #1d1406; }
+.create-form fieldset { padding: 20px 22px 22px; }
 .segmented button { white-space: nowrap; }
-.section-head { flex-wrap: wrap; }
-.section-head h2 { white-space: nowrap; display: flex; align-items: center; }
 
 /* =========================================================================
    Small screens
@@ -987,118 +1102,19 @@ dialog::backdrop { backdrop-filter: blur(4px); }
 
 /* =========================================================================
    Color schemes (Settings → Appearance; set as data-scheme on <html>).
-   "harbor" is the default above. Status colors (run/warn/danger) never change.
+   "harbor" is the default above. A scheme is a paper tint and an action
+   colour; ink, sheets, shapes and status colors are the same everywhere.
+   Dark mode shares one canvas and keeps only the scheme's action colour.
    ========================================================================= */
-:root[data-scheme="forest"] {
-  --chart-b: #b7701a;
-  --ink: #132a20;
-  --bg: #edf3ef;
-  --surface-2: #f5f9f6;
-  --line: #d6e2da;
-  --muted: #566b5f;
-  --signal: #1d7350;
-  --side: #132a20;
-  --side-ink: #e3efe8;
-  --side-muted: #93ad9f;
-  --signal-soft: #6fd9a8;
-}
+:root[data-scheme="forest"] { --bg: #f5f9ff; --signal: #1d7350; --chart-b: #b7701a; }
+:root[data-scheme="ember"] { --bg: #fff9f5; --signal: #b9400f; }
+:root[data-scheme="orchid"] { --bg: #fcf7ff; --signal: #7339e0; }
+:root[data-scheme="graphite"] { --bg: #f6f6f6; --signal: #0d7068; --chart-b: #8a4fd8; }
 @media (prefers-color-scheme: dark) {
-  :root[data-scheme="forest"] {
-    --chart-b: #f0b04d;
-    --ink: #e3efe8;
-    --bg: #0d1713;
-    --surface: #14221c;
-    --surface-2: #192a22;
-    --line: #27392f;
-    --muted: #93ad9f;
-    --signal: #4cc993;
-    --signal-ink: #0c1712;
-    --side: #09140f;
-    --signal-soft: #6fd9a8;
-  }
-}
-
-:root[data-scheme="ember"] {
-  --ink: #2a1c15;
-  --bg: #f6f1ed;
-  --surface-2: #faf6f3;
-  --line: #e7dbd3;
-  --muted: #6e5d53;
-  --signal: #b9400f;
-  --side: #2a1c15;
-  --side-ink: #f3e8e2;
-  --side-muted: #b8a397;
-  --signal-soft: #ffab7d;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-scheme="ember"] {
-    --ink: #f3e8e2;
-    --bg: #16100c;
-    --surface: #201813;
-    --surface-2: #271e18;
-    --line: #3b2e26;
-    --muted: #b8a397;
-    --signal: #ff8f57;
-    --signal-ink: #1a110c;
-    --side: #140d09;
-    --signal-soft: #ffab7d;
-  }
-}
-
-:root[data-scheme="orchid"] {
-  --ink: #221836;
-  --bg: #f2f0f8;
-  --surface-2: #f8f6fc;
-  --line: #ddd8ec;
-  --muted: #62597a;
-  --signal: #7339e0;
-  --side: #221836;
-  --side-ink: #ece6f6;
-  --side-muted: #aa9dc6;
-  --signal-soft: #c4b1ff;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-scheme="orchid"] {
-    --ink: #ece6f6;
-    --bg: #130e1c;
-    --surface: #1b1528;
-    --surface-2: #221b31;
-    --line: #362c4b;
-    --muted: #aa9dc6;
-    --signal: #b49cff;
-    --signal-ink: #140f20;
-    --side: #0f0a19;
-    --signal-soft: #c4b1ff;
-  }
-}
-
-:root[data-scheme="graphite"] {
-  --chart-b: #8a4fd8;
-  --ink: #202427;
-  --bg: #f0f1f2;
-  --surface-2: #f6f7f8;
-  --line: #dcdfe2;
-  --muted: #5b6368;
-  --signal: #0d7068;
-  --side: #202427;
-  --side-ink: #e8ebed;
-  --side-muted: #a0a8ad;
-  --signal-soft: #5ee6d3;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-scheme="graphite"] {
-    --chart-b: #c4a7ff;
-    --ink: #e8ebed;
-    --bg: #111315;
-    --surface: #181b1d;
-    --surface-2: #1e2225;
-    --line: #2f3438;
-    --muted: #a0a8ad;
-    --signal: #2fd3bd;
-    --signal-ink: #0f1213;
-    --side: #0b0d0e;
-    --signal-soft: #5ee6d3;
-  }
+  :root[data-scheme="forest"] { --bg: #0b151b; --signal: #4cc993; --chart-b: #f0b04d; }
+  :root[data-scheme="ember"] { --bg: #0b151b; --signal: #ff8f57; }
+  :root[data-scheme="orchid"] { --bg: #0b151b; --signal: #b49cff; }
+  :root[data-scheme="graphite"] { --bg: #0b151b; --signal: #2fd3bd; --chart-b: #c4a7ff; }
 }
 
 /* ---- Setup check (admin) ------------------------------------------------------------ */

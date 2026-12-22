@@ -1192,7 +1192,11 @@ The configured name is used on:
 
 ### Color schemes
 
-Five color schemes — **Harbor** (default), **Forest**, **Ember**, **Orchid**, **Graphite** — each with a light and dark variant. Set in **Settings → Appearance** for everyone: admin interface, customer portal, sign-in pages and emails.
+The panel uses a calm, document-like "paper" design (after the [Basecamp analysis on getdesign.md](https://getdesign.md/basecamp/design-md), see [`DESIGN.md`](DESIGN.md)): white sheets on a faintly tinted paper, one ink color for text and a single action color.
+
+Five color schemes — **Harbor** (blue on mint paper, default), **Forest** (green on sky), **Ember** (orange on peach), **Orchid** (violet on lilac), **Graphite** (teal on grey) — each with a light and dark variant. Set in **Settings → Appearance** for everyone: admin interface, customer portal, sign-in pages and emails.
+
+The fonts (Inter and JetBrains Mono) are served by the panel itself, so no page loads anything from Google Fonts or other third parties.
 
 ![Color schemes](docs/screenshots/color-schemes.png)
 
