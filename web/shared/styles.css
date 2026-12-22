@@ -541,6 +541,8 @@ img.brand-logo { width: auto; max-width: 180px; object-fit: contain; }
 .snap-list li + li { border-top: 1px solid var(--line); }
 .snap-list .grow { flex: 1; min-width: 180px; }
 .snap-form { display: grid; grid-template-columns: 1fr 2fr auto; gap: 12px; align-items: end; }
+/* Two children only (name, button): without this the button fills the wide middle column. */
+#rename-form { grid-template-columns: minmax(0, 360px) auto; justify-content: start; }
 
 /* =========================================================================
    Create server
@@ -1088,7 +1090,7 @@ dialog::backdrop { background: color-mix(in srgb, #0b151b 42%, transparent); bac
   .login { grid-template-columns: 1fr; }
   .login-art { display: none; }
   .login-brand.small { display: flex; }
-  .snap-form, .user-form, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .snap-form, #rename-form, .user-form, .grid-2, .grid-3 { grid-template-columns: 1fr; }
   .nd-grid { grid-template-columns: 1fr; }
   .qr { max-width: 220px; }
   .specs.cols-3 { grid-template-columns: 1fr; }
