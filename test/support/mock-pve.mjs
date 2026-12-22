@@ -6,6 +6,7 @@
 // Test controls (plain HTTP GET on the mock, under /api2/json):
 //   /__flaky/<vmid>/<n>          next n guest-exec-status answers time out
 //   /__lose/<vmid>/<n>[/<text>]  lose n finished exec results ("PID lld does not exist")
+//   /__slowagent/<vmid>/<ms>     the agent takes this long to list its addresses
 //   /__tsapprove/<vmid>          approve the Tailscale subnet route
 //   /__tsowner/<vmid>            Tailscale logout refused (Windows profile owner)
 //   /__recovery/<vmid>           a Recovery partition blocks extending C:
@@ -193,6 +194,7 @@ export async function startMockPve({ port = 0 } = {}) {
     if (p.startsWith('/__wu/')) { const [, , v, scen] = p.split('/'); vms.get(Number(v)).wuScenario = scen; return send(res, 'ok'); }
   if (p.startsWith('/__recovery/')) { vms.get(Number(p.split('/')[2])).recoveryAfterC = true; return send(res, 'ok'); }
     if (p.startsWith('/__flaky/')) { const [, , v, n] = p.split('/'); flaky.set(Number(v), Number(n)); return send(res, 'ok'); }
+    if (p.startsWith('/__slowagent/')) { const [, , v, ms] = p.split('/'); vms.get(Number(v)).agentDelay = Number(ms); return send(res, 'ok'); }
     if (p.startsWith('/__tsapprove/')) { tsApproved.add(Number(p.split('/')[2])); return send(res, 'approved'); }
     if (p === '/__vms') return send(res, [...vms.keys()]);
     if (p.startsWith('/__clearfw/')) { const v = vms.get(Number(p.split('/')[2])); v.fwRules = (v.fwRules ?? []).filter(r => r.type !== 'out'); return send(res, 'cleared'); }
@@ -357,6 +359,9 @@ export async function startMockPve({ port = 0 } = {}) {
       if (rest === '/firewall/options' && req.method === 'GET') return send(res, vm.fwOptions ?? {});
       if (req.method !== 'GET') log('FW', vmid, req.method, rest, JSON.stringify(b)); return send(res, req.method==='GET' ? [] : null); }
     if (rest === '/agent/ping') { if (vm.status==='running' && Date.now()-(started.get(vmid) ?? 0) > 2000) return send(res,{}); return send(res,null,500,'QEMU guest agent is not running'); }
+    if (rest === '/agent/network-get-interfaces') {
+      await new Promise((r) => setTimeout(r, vm.agentDelay ?? 0));
+      return send(res, { result: [{ name: 'eth0', 'ip-addresses': [{ 'ip-address': `10.0.0.${vmid % 250}` }] }] }); }
     if (rest === '/agent/set-user-password') { await body(req); log('AGENT set-user-password (reports OK, changes nothing)', vmid); return send(res,{}); }
     if (rest === '/agent/exec') { const b = new URLSearchParams(await new Promise(r=>{let x='';req.on('data',c=>x+=c);req.on('end',()=>r(x));})); const cmd = b.getAll('command'); const stdin = b.get('input-data');
       log('AGENT EXEC', vmid, JSON.stringify(cmd)); const pid = ++pidSeq; const script = cmd.join(' ');

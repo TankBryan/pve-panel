@@ -249,6 +249,7 @@ async function select(vmid) {
   if (!state.vms.some((v) => v.vmid === vmid)) return openHome();
   state.view = 'server';
   state.selected = vmid;
+  state.detail = null;      // never keep showing another server's page
   state.tab = 'overview';
   renderList();
   history.replaceState(null, '', `#${vmid}`);
@@ -256,6 +257,9 @@ async function select(vmid) {
 }
 
 // ---------- detail ---------------------------------------------------------
+// Answers can arrive out of order: only the latest request may draw the page.
+let detailRequest = 0;
+
 async function loadDetail() {
   if (!state.selected || state.view !== 'server') return;
   const listed = state.vms.find((v) => v.vmid === state.selected);
@@ -263,10 +267,52 @@ async function loadDetail() {
     renderPending(listed);
     return;
   }
+  const vmid = state.selected;
+  const request = ++detailRequest;
+  const stale = () => request !== detailRequest || state.selected !== vmid || state.view !== 'server';
+  const previous = state.detail?.vmid === vmid ? state.detail : null;
+  if (!previous) renderLoading(listed);
   try {
-    state.detail = await api(`/api/vms/${state.selected}`);
+    const detail = await api(`/api/vms/${vmid}`);
+    if (stale()) return;
+    // Keep the known addresses on screen while they are read again.
+    detail.ips = detail.status === 'running' ? previous?.ips : null;
+    state.detail = detail;
     renderDetail();
-  } catch (err) { fail(err); }
+    if (detail.status === 'running') loadIps(detail);
+  } catch (err) {
+    if (stale()) return;
+    if (!previous) renderLoading(listed, { failed: true });
+    fail(err);
+  }
+}
+
+async function loadIps(detail) {
+  let ips = null;
+  try { ({ ips } = await api(`/api/vms/${detail.vmid}/ips`)); } catch { /* shown as unknown */ }
+  if (state.detail !== detail) return;      // another server, or reloaded since
+  detail.ips = ips;
+  const el = $('#ip-list');
+  if (el) el.innerHTML = ipList(detail);
+}
+
+/** What the server list already knows, shown at once while the rest is fetched. */
+function renderLoading(vm, { failed = false } = {}) {
+  if (!vm) return;
+  $('#detail').innerHTML = `
+    <div class="page">
+      ${crumbs()}
+      <header class="server-head">
+        <span class="os-tile os-${vm.os ?? 'other'} big">${osIcon(vm.os, 28)}</span>
+        <div class="server-title">
+          <h1>${esc(vm.name)}</h1>
+          <p class="state-line"><span class="pill pill-${statusOf(vm)}">${statusWord(vm)}</span></p>
+        </div>
+      </header>
+      <div class="pending">${failed
+        ? `<p>This server's details couldn't be loaded.</p><button class="btn" data-vmid="${vm.vmid}">Try again</button>`
+        : '<p class="progress-step"><span class="spinner" aria-hidden="true"></span>Loading server details…</p>'}</div>
+    </div>`;
 }
 
 const crumbs = () => `
@@ -310,6 +356,7 @@ function renderPending(vm) {
 
 function renderDetail() {
   const vm = state.detail;
+  if (state.view !== 'server' || vm?.vmid !== state.selected) return;
   const busy = state.busy.has(vm.vmid);
   const running = vm.status === 'running';
   const st = busy ? 'busy' : running ? 'running' : 'stopped';
@@ -362,11 +409,16 @@ function renderTab() {
   if (state.tab === 'backups') { state.browse = null; renderBackups(body); }
 }
 
+/** `ips` is undefined while loading, null when they can't be read. */
+function ipList(vm) {
+  if (vm.ips === undefined) return '<span class="muted">Looking up addresses…</span>';
+  if (vm.ips?.length) return vm.ips.map((ip) => `<div class="mono">${esc(ip)}</div>`).join('');
+  return vm.type === 'qemu' ? '<span class="muted">Install the QEMU guest agent to show addresses</span>'
+    : '<span class="muted">–</span>';
+}
+
 function renderOverview(body) {
   const vm = state.detail;
-  const ips = vm.ips?.length ? vm.ips.map((ip) => `<div class="mono">${esc(ip)}</div>`).join('')
-    : vm.type === 'qemu' ? '<span class="muted">Install the QEMU guest agent to show addresses</span>'
-    : '<span class="muted">–</span>';
 
   body.innerHTML = `
     <dl class="specs">
@@ -375,7 +427,7 @@ function renderOverview(body) {
       <div><dt>${specIcon('cpu')}CPU cores</dt><dd>${vm.cores ?? '–'}</dd></div>
       <div><dt>${specIcon('memory')}Memory</dt><dd>${vm.memoryMb ? bytes(vm.memoryMb * 1024 * 1024) : bytes(vm.maxmem)}</dd></div>
       <div><dt>${specIcon('disk')}Disk</dt><dd>${bytes(vm.maxdisk)}</dd></div>
-      <div class="wide"><dt>${specIcon('globe')}IP addresses</dt><dd>${ips}</dd></div>
+      <div class="wide"><dt>${specIcon('globe')}IP addresses</dt><dd id="ip-list">${ipList(vm)}</dd></div>
     </dl>
     ${vm.pendingSize ? `
       <div class="notice warn size-pending">

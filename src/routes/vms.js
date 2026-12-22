@@ -433,10 +433,6 @@ export default async function vmRoutes(app) {
     ]);
     if (cfg.ostype && cfg.ostype !== row.ostype) saveOstype.run(cfg.ostype, row.vmid);
 
-    const ips = status.status !== 'running' ? null
-      : guest.type === 'lxc' ? await containerIps(path)
-        : status.agent ? await guestIps(path) : null;
-
     // CPU/memory changes that wait for a restart by Proxmox
     let pendingSize = null;
     if (status.status === 'running' && guest.type === 'qemu') {
@@ -461,12 +457,19 @@ export default async function vmRoutes(app) {
       memoryMb: status.status === 'running' && status.maxmem ? Math.round(status.maxmem / 2 ** 20) : (Number(cfg.memory) || null),
       cores: status.status === 'running' && status.cpus ? status.cpus : (Number(cfg.cores) || 1) * (Number(cfg.sockets) || 1),
       ipconfig: cfg.ipconfig0 ?? cfg.net0 ?? null,
-      ips,
       pendingSize,
       resizable: !!row.created_by_customer,
       netin: status.netin ?? 0,
       netout: status.netout ?? 0,
     };
+  });
+
+  // IP addresses, apart from the detail view: asking a guest agent that doesn't
+  // answer takes Proxmox several seconds, and the page mustn't wait for that.
+  app.get('/api/vms/:vmid/ips', async (req) => {
+    const { guest, path } = await ownedGuest(req);
+    if (guest.status !== 'running') return { ips: null };
+    return { ips: guest.type === 'lxc' ? await containerIps(path) : await guestIps(path) };
   });
 
   // Power actions

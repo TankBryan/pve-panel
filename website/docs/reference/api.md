@@ -8,7 +8,8 @@ Customer endpoints (session required):
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/vms` | List own servers with live status |
-| GET | `/api/vms/:vmid` | Detail: specs, status, guest-agent IPs |
+| GET | `/api/vms/:vmid` | Detail: specs and status |
+| GET | `/api/vms/:vmid/ips` | IP addresses of a running server (`null` if they can't be read). Can take a few seconds when the QEMU guest agent doesn't answer |
 | POST | `/api/vms/:vmid/power/:action` | `start`, `shutdown`, `reboot`, `stop` |
 | GET | `/api/vms/:vmid/rrd?timeframe=hour` | Usage graphs (`hour`, `day`, `week`, `month`) |
 | GET/POST | `/api/vms/:vmid/snapshots` | List / create (limited by `MAX_SNAPSHOTS`) |
