@@ -42,6 +42,11 @@ With the WireGuard gateway enabled, customers add devices (laptop, phone), downl
 configuration or scan a QR code, and reach their private network — and only that.
 See [WireGuard VPN](../networking/wireguard-vpn.md).
 
+## Forgotten password
+
+With email set up, the sign-in page offers
+[Forgot password?](../security/password-reset.md).
+
 ## Account
 
 Customers change their [password](../security/passwords.md), manage their two-factor

@@ -75,3 +75,9 @@ test('sessions from before the upgrade stay valid until the version is raised', 
   assert.equal((await fresh.get('/api/auth/me')).status, 401);
   assert.equal((await (await stack.adminSession()).get('/api/auth/me')).status, 200, 'a new sign-in works');
 });
+
+test('upgrade adds the password reset columns and leaves them empty', () => {
+  const rows = query('SELECT reset_token_hash, reset_expires FROM users');
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every((r) => r.reset_token_hash === null && r.reset_expires === null));
+});

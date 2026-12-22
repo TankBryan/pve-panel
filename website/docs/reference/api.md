@@ -28,6 +28,8 @@ Customer endpoints (session required):
 | GET/POST/DELETE | `/api/vms/:vmid/tailscale` | Tailscale status / connect (auth key, mode, name) / disconnect |
 | POST | `/api/auth/2fa/verify`, `/api/auth/2fa/setup`, `/api/auth/2fa/activate` | Second sign-in step: code, or forced setup |
 | GET/POST | `/api/account/password` | Whether you have a panel password / change it (`currentPassword`, `newPassword`) |
+| POST | `/api/password/forgot` | Email a reset link (no session; same answer for every address) |
+| POST | `/api/password/reset/check`, `/api/password/reset` | Reset link: check it, set the new password (no session) |
 | GET/POST | `/api/account/2fa`, `…/setup`, `…/activate`, `…/disable`, `…/recovery-codes` | Manage your own 2FA |
 
 Admin endpoints (admin port, admin session required): `GET/POST /api/admin/users`,

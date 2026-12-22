@@ -8,6 +8,7 @@ import * as oidc from './oidc.js';
 import { checkInvitation, acceptInvitation } from './invite.js';
 import * as passkeys from './passkeys.js';
 import { NEW_PASSWORD, passwordState, changePassword } from './password.js';
+import { resetAvailable, requestReset, checkReset, resetPassword } from './password-reset.js';
 
 // Password sign-ins per minute and address. Only the test suite raises it (all
 // browser tests sign in from 127.0.0.1 within a minute).
@@ -192,6 +193,39 @@ async function authPlugin(app, { scope }) {
         },
       },
     }, async (req) => acceptInvitation(req, req.body.token, req.body.password));
+
+    // ---- Forgot password: a one-time link by email ----------------------------
+    app.post('/api/password/forgot', {
+      config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
+      schema: { body: { type: 'object', required: ['email'], properties: { email: { type: 'string', maxLength: 254 } } } },
+    }, async (req, reply) => {
+      // Depends only on the panel's settings, never on the address entered.
+      if (!resetAvailable()) {
+        return reply.code(503).send({ error: 'Resetting a password by email is not available. Contact your provider.' });
+      }
+      // The account is looked up only after the answer has left, so neither the
+      // answer nor its timing says whether the address is known.
+      const { email } = req.body;
+      const from = { ip: req.ip, log: req.log }; // read while the connection is certainly there
+      setImmediate(() => requestReset(from, email).catch((err) => from.log.error(err, 'password reset request failed')));
+      return reply.code(202).send({ ok: true });
+    });
+
+    app.post('/api/password/reset/check', {
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      schema: { body: { type: 'object', required: ['token'], properties: { token: tokenBody } } },
+    }, async (req) => checkReset(req.body.token));
+
+    app.post('/api/password/reset', {
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        body: {
+          type: 'object',
+          required: ['token', 'password'],
+          properties: { token: tokenBody, password: { type: 'string', minLength: 12, maxLength: 200 } },
+        },
+      },
+    }, async (req) => resetPassword(req, req.body.token, req.body.password));
   }
 
   // ---- Sign-in options + OIDC ---------------------------------------------------
@@ -200,6 +234,7 @@ async function authPlugin(app, { scope }) {
   app.get('/api/auth/options', async (req) => ({
     password: config.auth.password[scope],
     passkeys: passkeys.relyingParty(scope, req).usable,
+    passwordReset: !adminOnly && resetAvailable(),
     oidc: ssoHere
       ? { enabled: true, label: config.oidc.label, startUrl: `${config.oidc.publicUrl[scope]}/api/auth/oidc/start` }
       : { enabled: false },

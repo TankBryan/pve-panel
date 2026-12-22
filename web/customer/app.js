@@ -8,6 +8,7 @@ import { signInSecondStep, renderSecurity } from '/shared/twofa.js';
 import { prepareSignIn, resumeSso } from '/shared/signin.js';
 import { renderPasskeys } from '/shared/passkeys.js';
 import { renderPassword } from '/password.js';
+import { showForgotPassword, showPasswordReset } from '/password-reset.js';
 
 const brandReady = applyBrand();
 document.querySelectorAll('[data-brand-mark]').forEach((el) => { el.innerHTML = brandMark(32); });
@@ -55,7 +56,8 @@ async function showLogin() {
   $('#app-view').hidden = true;
   $('#login-view').hidden = false;
   resetLogin();
-  await signInReady;
+  const options = await signInReady;
+  $('#forgot-link').hidden = !options.passwordReset;
   resumeSso({
     form: $('#login-form'),
     box: $('#login-2fa'),
@@ -64,6 +66,12 @@ async function showLogin() {
     onRestart: resetLogin,
   });
 }
+
+$('#forgot-link').addEventListener('click', () => {
+  $('#login-form').hidden = true;
+  $('#login-2fa').hidden = false;
+  showForgotPassword($('#login-2fa'), { email: $('#login-form [name=email]').value, onBack: resetLogin });
+});
 
 $('#login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -2075,9 +2083,30 @@ async function showInvitation(token) {
   };
 }
 
+// ---------- password reset link (#reset=<token>) -----------------------------
+function openPasswordReset(token) {
+  history.replaceState(null, '', location.pathname);
+  $('#app-view').hidden = true;
+  $('#login-view').hidden = false;
+  $('#login-form').hidden = true;
+  $('#login-2fa').hidden = false;
+  showPasswordReset($('#login-2fa'), {
+    token,
+    onDone: async (email) => {
+      await showLogin();
+      if (!email) return;
+      $('#login-form [name=email]').value = email;
+      $('#login-form [name=password]').focus();
+    },
+  });
+}
+
 const inviteToken = /^#invite=([A-Za-z0-9_-]{40,60})$/.exec(location.hash)?.[1];
+const resetToken = /^#reset=([A-Za-z0-9_-]{40,60})$/.exec(location.hash)?.[1];
 if (inviteToken) {
   showInvitation(inviteToken);
+} else if (resetToken) {
+  openPasswordReset(resetToken);
 } else {
   api('/api/auth/me').then(startApp).catch((err) => {
     if (!(err instanceof SignedOut)) showLogin();
