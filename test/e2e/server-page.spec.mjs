@@ -123,3 +123,13 @@ test('usage graphs show values on hover, zoom, and keep the zoom when refreshed'
   expect(await rangeStart()).not.toBe(narrowed);
   expect(errors).toEqual([]);
 });
+
+test('a server is renamed from its Settings tab', async ({ page }) => {
+  await signIn(page);
+  await page.locator('.unit[data-vmid="102"]').click();
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator('#rename-form [name=name]').fill('My <b>new</b> name');
+  await page.locator('#rename-form button').click();
+  await expect(page.locator('#detail h1')).toHaveText('My <b>new</b> name');
+  await expect(page.locator('.unit[data-vmid="102"] .unit-name')).toHaveText('My <b>new</b> name');
+});

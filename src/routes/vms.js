@@ -448,6 +448,7 @@ export default async function vmRoutes(app) {
 
     return {
       ...summarize(row, { ...guest, ...status, maxcpu: status.cpus ?? guest.maxcpu }),
+      label: row.label ?? null,        // own name in the panel, if set
       os: cfg.ostype ?? null,          // raw Proxmox ostype, e.g. "win11", "l26"
       osFamily: osOf(row, cfg.ostype),  // 'windows' | 'linux' | null
       // for the reinstall form: current image and disk size
@@ -476,6 +477,27 @@ export default async function vmRoutes(app) {
       mem: s.mem ?? null,
       maxmem: s.maxmem ?? null,
     };
+  });
+
+  // The server's name in this panel only; Proxmox keeps its own. The same field
+  // the administrator sets. Empty goes back to the Proxmox name.
+  app.put('/api/vms/:vmid/name', {
+    config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    schema: {
+      body: {
+        type: 'object',
+        required: ['name'],
+        additionalProperties: false,
+        properties: { name: { type: 'string', maxLength: 80 } },
+      },
+    },
+  }, async (req, reply) => {
+    const { row, guest } = await ownedGuest(req);
+    // Control and formatting characters could disguise the name in lists and emails.
+    const label = req.body.name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').trim() || null;
+    db.prepare('UPDATE vms SET label = ? WHERE vmid = ? AND user_id = ?').run(label, row.vmid, req.account.id);
+    audit(req, guest.vmid, 'vm_rename', { label });
+    return { name: summarize({ ...row, label }, guest).name, custom: !!label };
   });
 
   // IP addresses, apart from the detail view: asking a guest agent that doesn't

@@ -10,6 +10,7 @@ Customer endpoints (session required):
 | GET | `/api/vms` | List own servers with live status |
 | GET | `/api/vms/:vmid` | Detail: specs and status |
 | GET | `/api/vms/:vmid/ips` | IP addresses of a running server (`null` if they can't be read). Can take a few seconds when the QEMU guest agent doesn't answer |
+| PUT | `/api/vms/:vmid/name` | Rename the server in the panel only (`{ name }`, up to 80 characters; empty restores the original name) |
 | GET | `/api/vms/:vmid/status` | Live CPU (share of the assigned cores) and memory, polled by the server page every 3 seconds |
 | POST | `/api/vms/:vmid/power/:action` | `start`, `shutdown`, `reboot`, `stop` |
 | GET | `/api/vms/:vmid/rrd?timeframe=hour` | Usage graphs (`hour`, `day`, `week`, `month`) |
